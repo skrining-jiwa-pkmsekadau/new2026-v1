@@ -6,6 +6,9 @@ export default {
   ],
   theme: {
     extend: {
+      screens: {
+        xs: '380px',
+      },
       colors: {
         'primary': 'var(--color-primary)',
         'primary-light': 'var(--color-primary-light)',

@@ -122,7 +122,7 @@
       <div class="text-center mt-6">
         <router-link
           to="/"
-          class="inline-flex items-center gap-1.5 text-sm text-slate-500 hover:text-blue-600 transition-colors font-medium"
+          class="inline-flex min-h-[44px] items-center gap-1.5 px-3 text-sm text-slate-500 hover:text-blue-600 transition-colors font-medium"
         >
           <span class="material-symbols-outlined text-[16px]">arrow_back</span>
           Kembali ke Halaman Utama

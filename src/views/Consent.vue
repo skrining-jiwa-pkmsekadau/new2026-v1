@@ -121,7 +121,7 @@ function tolak() {
               id="setuju"
               v-model="setuju"
               type="checkbox"
-              class="mt-0.5 w-5 h-5 shrink-0 rounded border-2 border-slate-300 text-blue-600 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600"
+              class="mt-0.5 w-6 h-6 shrink-0 rounded border-2 border-slate-300 text-blue-600 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600"
             />
             <label for="setuju" class="text-sm text-slate-700 leading-relaxed cursor-pointer">
               Saya telah membaca dan memahami pemberitahuan di atas, dan
@@ -169,7 +169,7 @@ function tolak() {
     <footer class="relative z-10 py-4 text-center text-xs text-slate-500">
       <RouterLink
         to="/privasi"
-        class="underline hover:text-slate-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 rounded"
+        class="inline-flex min-h-[44px] items-center underline hover:text-slate-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 rounded"
         >Pemberitahuan Pelindungan Data Pribadi</RouterLink
       >
     </footer>

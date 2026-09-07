@@ -45,7 +45,7 @@
           to="/login"
           class="group flex items-center gap-2 px-5 py-2.5 rounded-full bg-slate-900/5 hover:bg-slate-900/10 transition-all text-xs font-bold text-slate-600 hover:text-slate-900 border border-transparent hover:border-slate-200"
         >
-          <span class="material-symbols-outlined text-[18px] text-slate-400 group-hover:text-slate-600 group-hover:rotate-12 transition-all">admin_panel_settings</span>
+          <span class="material-symbols-outlined text-[18px] text-slate-400 group-hover:text-slate-600 transition-colors">admin_panel_settings</span>
           <span class="hidden sm:inline">Portal Admin</span>
         </router-link>
       </div>
@@ -78,11 +78,11 @@
         <!-- Staggered PIJAR Title -->
         <div class="flex flex-col items-center">
           <h1 class="flex flex-col items-center gap-4">
-            <div class="flex items-center gap-2 py-6 px-10">
+            <div class="flex items-center gap-1 py-4 px-2 sm:gap-2 sm:py-6 sm:px-10">
               <span 
                 v-for="(char, i) in 'PIJAR'.split('')" 
                 :key="i"
-                class="stagger-char text-[85px] md:text-[120px] lg:text-[150px] font-black tracking-tight text-transparent bg-clip-text bg-gradient-to-br from-[#0f4b80] via-[#1a73e8] to-[#64b5f6] leading-[1.2]"
+                class="stagger-char text-[58px] xs:text-[68px] sm:text-[85px] md:text-[120px] lg:text-[150px] font-black tracking-tight text-transparent bg-clip-text bg-gradient-to-br from-[#0f4b80] via-[#1a73e8] to-[#64b5f6] leading-[1.15]"
                 :style="{ '--char-i': i }"
               >
                 {{ char }}
@@ -90,7 +90,7 @@
             </div>
             
             <div class="anim-fade-up max-w-3xl" style="--delay: 0.6s">
-              <span class="text-xl md:text-3xl lg:text-4xl font-extrabold tracking-tight text-slate-700 leading-tight">
+              <span class="text-lg sm:text-xl md:text-3xl lg:text-4xl font-extrabold tracking-tight text-slate-700 leading-tight">
                 <span class="text-blue-600">P</span>emeriksaan 
                 <span class="text-blue-600">I</span>ndikator 
                 <span class="text-blue-600">J</span>iwa 
@@ -101,10 +101,10 @@
             </div>
           </h1>
 
-          <div class="anim-fade-up flex items-center gap-4 mt-6 opacity-40 group" style="--delay: 0.8s">
-            <div class="h-[1px] w-12 bg-gradient-to-r from-transparent to-slate-400"></div>
-            <span class="text-[10px] font-black text-slate-500 tracking-[0.4em] uppercase group-hover:text-blue-600 transition-colors duration-500">Puskesmas Sekadau</span>
-            <div class="h-[1px] w-12 bg-gradient-to-l from-transparent to-slate-400"></div>
+          <div class="anim-fade-up flex items-center gap-3 sm:gap-4 mt-6 opacity-40 group" style="--delay: 0.8s">
+            <div class="h-px w-8 sm:w-12 bg-gradient-to-r from-transparent to-slate-400"></div>
+            <span class="text-[9px] sm:text-[10px] font-black text-slate-500 tracking-[0.3em] sm:tracking-[0.4em] uppercase group-hover:text-blue-600 transition-colors duration-500">Puskesmas Sekadau</span>
+            <div class="h-px w-8 sm:w-12 bg-gradient-to-l from-transparent to-slate-400"></div>
           </div>
         </div>
 
@@ -120,12 +120,12 @@
         <div class="flex flex-col items-center gap-8 anim-fade-up" style="--delay: 1s">
           <router-link
             to="/consent"
-            class="group relative inline-flex items-center justify-center gap-4 px-16 py-6 bg-slate-900 hover:bg-blue-600 text-white font-black text-xl rounded-2xl shadow-2xl shadow-blue-500/20 transition-all duration-500 transform hover:-translate-y-2"
+            class="group relative isolate inline-flex w-full max-w-sm items-center justify-center gap-3 px-8 py-5 text-center whitespace-nowrap sm:w-auto sm:max-w-none sm:gap-4 sm:px-16 sm:py-6 bg-slate-900 hover:bg-blue-600 text-white font-black text-lg sm:text-xl rounded-2xl shadow-2xl shadow-blue-500/20 transition-[background-color,transform,box-shadow] duration-500 hover:-translate-y-1"
           >
-            <div class="absolute inset-0 bg-gradient-to-tr from-white/10 to-transparent opacity-0 group-hover:opacity-100 transition-opacity"></div>
-            <span class="material-symbols-outlined text-[28px] animate-pulse">radar</span>
+            <div class="absolute inset-0 -z-10 rounded-2xl bg-gradient-to-tr from-white/10 to-transparent opacity-0 group-hover:opacity-100 transition-opacity"></div>
+            <span class="material-symbols-outlined text-[26px] sm:text-[28px] animate-pulse">radar</span>
             <span>Mulai Pemeriksaan</span>
-            <span class="material-symbols-outlined text-[24px] group-hover:translate-x-3 transition-transform duration-500">arrow_forward</span>
+            <span class="material-symbols-outlined text-[22px] sm:text-[24px] group-hover:translate-x-2 transition-transform duration-500">arrow_forward</span>
           </router-link>
 
           <!-- Floating Info Pills -->
@@ -146,7 +146,7 @@
         <!-- 3D Magnetic Instrument Cards -->
         <div
           ref="cardsRef"
-          class="w-full grid grid-cols-1 gap-6 mt-12 md:grid-cols-2 lg:grid-cols-4 p-4"
+          class="w-full grid grid-cols-1 gap-6 mt-12 sm:grid-cols-2 lg:grid-cols-4 items-stretch px-1 sm:px-4"
         >
           <div
             v-for="(card, idx) in instrumentCards"
@@ -159,11 +159,11 @@
             <div
               :ref="el => cardElements[idx] = el"
               :class="[
-                'card-3d relative bg-white/80 backdrop-blur-xl rounded-[2rem] p-8 flex flex-col gap-6 text-left border border-white shadow-[0_20px_50px_rgba(0,0,0,0.05)] transition-all duration-500',
+                'card-3d relative h-full bg-white/80 backdrop-blur-xl rounded-[2rem] p-6 sm:p-8 flex flex-col text-left border border-white shadow-[0_20px_50px_rgba(0,0,0,0.05)] transition-[transform,box-shadow,opacity] duration-500',
                 cardsVisible ? 'card-visible' : '',
               ]"
             >
-              <div class="relative z-10">
+              <div class="relative z-10 flex h-full flex-col">
                 <div class="flex justify-between items-start mb-6">
                   <div :class="['p-4 rounded-2xl shadow-sm transition-transform duration-500', card.iconBg]">
                     <span class="material-symbols-outlined text-[32px]">{{ card.icon }}</span>
@@ -176,9 +176,9 @@
                 <h3 class="text-xl font-black text-slate-800 mb-2 leading-tight">{{ card.title }}</h3>
                 <p class="text-xs text-slate-400 font-medium leading-relaxed mb-6">{{ card.desc }}</p>
                 
-                <div class="mt-auto flex items-center justify-between opacity-50">
-                   <span class="text-[9px] font-black font-mono tracking-tighter uppercase whitespace-nowrap">{{ card.sub }}</span>
-                   <span class="material-symbols-outlined text-[18px]">read_more</span>
+                <div class="mt-auto flex items-center justify-between gap-2 pt-2 opacity-50">
+                   <span class="text-[9px] font-black font-mono tracking-tighter uppercase break-words">{{ card.sub }}</span>
+                   <span class="material-symbols-outlined text-[18px] shrink-0">read_more</span>
                 </div>
               </div>
               

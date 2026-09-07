@@ -8,7 +8,7 @@
         <button
           @click="goBackToLastQuestion"
           :disabled="sedangMenyimpan"
-          class="w-9 h-9 flex items-center justify-center rounded-xl bg-white border border-slate-200 hover:bg-slate-50 shadow-sm disabled:opacity-50 disabled:cursor-not-allowed"
+          class="w-11 h-11 flex items-center justify-center rounded-xl bg-white border border-slate-200 hover:bg-slate-50 shadow-sm disabled:opacity-50 disabled:cursor-not-allowed"
         >
           <span class="material-symbols-outlined text-slate-500 text-[20px]"
             >arrow_back</span
