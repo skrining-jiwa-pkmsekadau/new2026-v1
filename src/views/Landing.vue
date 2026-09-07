@@ -120,7 +120,7 @@
         <div class="flex flex-col items-center gap-8 anim-fade-up" style="--delay: 1s">
           <router-link
             to="/consent"
-            class="group relative isolate inline-flex w-full max-w-sm items-center justify-center gap-3 px-8 py-5 text-center whitespace-nowrap sm:w-auto sm:max-w-none sm:gap-4 sm:px-16 sm:py-6 bg-slate-900 hover:bg-blue-600 text-white font-black text-lg sm:text-xl rounded-2xl shadow-2xl shadow-blue-500/20 transition-[background-color,transform,box-shadow] duration-500 hover:-translate-y-1"
+            class="group relative isolate inline-flex w-full max-w-sm items-center justify-center gap-3 px-6 py-5 text-center sm:w-auto sm:max-w-none sm:gap-4 sm:px-16 sm:py-6 sm:whitespace-nowrap bg-slate-900 hover:bg-blue-600 text-white font-black text-lg sm:text-xl rounded-2xl shadow-2xl shadow-blue-500/20 transition-[background-color,transform,box-shadow] duration-500 hover:-translate-y-1"
           >
             <div class="absolute inset-0 -z-10 rounded-2xl bg-gradient-to-tr from-white/10 to-transparent opacity-0 group-hover:opacity-100 transition-opacity"></div>
             <span class="material-symbols-outlined text-[26px] sm:text-[28px] animate-pulse">radar</span>

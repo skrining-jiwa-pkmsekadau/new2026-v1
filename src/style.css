@@ -604,3 +604,17 @@
     font-family: "Material Symbols Outlined" !important;
   }
 }
+
+/* Hormati preferensi kurangi animasi. Menutup animasi dekoratif tak
+ * berujung (.blob, .floating-particle) yang membebani GPU dan baterai
+ * pada ponsel kelas bawah, sekaligus seluruh transisi bawaan. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
