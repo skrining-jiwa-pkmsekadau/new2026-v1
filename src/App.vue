@@ -25,7 +25,7 @@
 </template>
 
 <script setup>
-import { onMounted, ref } from "vue";
+import { onBeforeUnmount, onMounted, ref } from "vue";
 import { useRouter } from "vue-router";
 import { useDashboardStore } from "@/stores/dashboardStore";
 import ToastContainer from "@/components/ToastContainer.vue";
@@ -34,16 +34,25 @@ const dashStore = useDashboardStore();
 const router = useRouter();
 
 const isNavigating = ref(false);
+let pengamanOverlay = null;
 
+function selesaikanNavigasi() {
+  isNavigating.value = false;
+  clearTimeout(pengamanOverlay);
+  pengamanOverlay = null;
+}
+
+// Overlay hanya boleh hidup selama navigasi berlangsung. Guard router
+// dapat membatalkan atau mengalihkan navigasi; pada kondisi itu overlay
+// wajib tetap dilepas agar layar tidak terkunci di "Memuat...".
 router.beforeEach(() => {
   isNavigating.value = true;
+  clearTimeout(pengamanOverlay);
+  pengamanOverlay = setTimeout(selesaikanNavigasi, 8000);
 });
-router.afterEach(() => {
-  isNavigating.value = false;
-});
-router.onError(() => {
-  isNavigating.value = false;
-});
+router.afterEach(selesaikanNavigasi);
+router.onError(selesaikanNavigasi);
+onBeforeUnmount(selesaikanNavigasi);
 
 // Check admin session on app mount
 onMounted(() => {

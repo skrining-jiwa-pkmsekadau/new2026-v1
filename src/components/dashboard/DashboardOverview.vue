@@ -7,17 +7,19 @@
       class="bg-gradient-to-br from-[#0b3d66] via-[#0f4b80] to-[#1a6fc4] rounded-2xl p-5 md:p-7 text-white relative overflow-hidden"
     >
       <div
-        class="absolute top-0 right-0 w-48 h-48 bg-white/5 rounded-full -translate-y-1/2 translate-x-1/3"
+        aria-hidden="true"
+        class="pointer-events-none absolute top-0 right-0 w-48 h-48 bg-white/5 rounded-full -translate-y-1/2 translate-x-1/3"
       ></div>
       <div
-        class="absolute bottom-0 left-0 w-32 h-32 bg-white/5 rounded-full translate-y-1/2 -translate-x-1/4"
+        aria-hidden="true"
+        class="pointer-events-none absolute bottom-0 left-0 w-32 h-32 bg-white/5 rounded-full translate-y-1/2 -translate-x-1/4"
       ></div>
       <div class="relative z-10">
         <h2 class="text-lg md:text-2xl font-extrabold mb-1">
           Selamat Datang, Admin 👋
         </h2>
-        <p class="text-blue-200 text-xs md:text-sm">
-          Dashboard Pemeriksaan Indikator Jiwa & Analisa Risiko — UPTD Puskesmas Sekadau
+        <p class="text-blue-200 text-xs md:text-sm break-words">
+          Dashboard Pemeriksaan Indikator Jiwa &amp; Analisa Risiko — UPTD Puskesmas Sekadau
         </p>
         <div class="flex flex-wrap items-center gap-2 mt-3">
           <div
