@@ -112,12 +112,25 @@ Langkah 4 tidak boleh dilewati. Kebocoran view di atas terjadi meskipun
 pelajaran "REVOKE FROM PUBLIC tidak cukup" sudah tertulis di berkas ini
 — aturan yang tidak diuji tidak melindungi apa pun.
 
-## Arsitektur akses yang berlaku
+## Penerapan validasi server dan privasi riwayat
+
+Jalankan `11_validasi_skrining.sql` sekali setelah migrasi 09 dan sebelum
+menerbitkan frontend baru. Fungsi skoring dari migrasi 09 dipindahkan ke
+schema internal. Pertahankan schema tersebut di luar daftar schema API.
+Setelah migrasi 11, gunakan migrasi baru untuk perubahan berikutnya.
+Menjalankan ulang skrip lama dapat mengembalikan akses publik sebelumnya.
+
+Kode penerimaan menandai pengiriman. Selama jeda 90 hari server menyimpan
+bukti pengiriman tanpa membuat rekam skrining atau notifikasi baru.
+Tanggal pencatatan dan usia ditentukan menurut waktu Asia/Pontianak.
+Saat versi persetujuan berubah, perbarui validasi versi di database dan
+frontend dalam rilis yang terkoordinasi.
+
+## Arsitektur akses setelah migrasi 11
 
 ```
 Formulir publik (anon)
   └─ simpan_skrining()      SECURITY DEFINER, menghitung skor di server
-  └─ cek_riwayat_nik()      3 kolom tanggal saja, untuk gate 90 hari
 
 Dashboard (authenticated + terdaftar di admin_users)
   └─ SELECT/DELETE screenings   lewat policy RLS is_admin()

@@ -116,7 +116,7 @@
         >
         <p class="text-xs text-emerald-700 font-medium">
           Semua {{ totalSoal }} soal dijawab.
-          <span class="sr-only"> Tombol simpan dan lihat hasil sudah aktif.</span>
+          <span class="sr-only"> Tombol kirim dan lihat hasil sudah aktif.</span>
         </p>
       </div>
       <div
@@ -132,6 +132,10 @@
         </p>
       </div>
 
+      <p class="mb-3 text-xs text-slate-600">
+        Puskesmas mencatat satu skrining per NIK dalam 90 hari. Kode penerimaan
+        diberikan untuk setiap pengiriman. Hubungi petugas untuk konfirmasi pencatatan.
+      </p>
       <!-- Tombol Aksi -->
       <div class="flex gap-3">
         <button
@@ -153,7 +157,7 @@
           ]"
         >
           <span v-if="sedangMenyimpan" class="spinner-small" aria-hidden="true"></span>
-          <span>{{ sedangMenyimpan ? 'Menyimpan...' : 'Simpan & Lihat Hasil' }}</span>
+          <span>{{ sedangMenyimpan ? 'Mengirim...' : 'Kirim & Lihat Hasil' }}</span>
           <span v-if="!sedangMenyimpan" aria-hidden="true">&#8594;</span>
         </button>
       </div>
@@ -260,7 +264,7 @@ async function konfirmasiSubmit() {
     router.push("/hasil");
   } catch {
     showToast(
-      "Data belum tersimpan. Periksa koneksi lalu tekan tombol lagi.",
+      "Pengiriman belum berhasil. Periksa data dan koneksi, lalu coba lagi.",
       "error",
     );
   } finally {

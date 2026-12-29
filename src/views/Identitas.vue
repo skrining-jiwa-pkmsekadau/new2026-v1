@@ -151,10 +151,6 @@
               >
                 {{ form.nik.length }} / 16 digit
               </p>
-              <!-- Banner riwayat NIK.
-                   Dirender dengan markup biasa + state reaktif, bukan
-                   v-html, sehingga tidak ada jalur injeksi HTML pada
-                   form publik ini. -->
               <div
                 v-if="nikStatus.memeriksa"
                 class="mt-2 flex items-center gap-2 p-2.5 rounded-lg bg-slate-50 border border-slate-200 text-xs text-slate-500"
@@ -851,7 +847,7 @@
 </template>
 
 <script setup>
-import { ref, computed, watch, nextTick } from "vue";
+import { ref, computed, watch, nextTick, onBeforeUnmount } from "vue";
 import { useRouter } from "vue-router";
 import { useSkriningStore } from "@/stores/skriningStore";
 import { useToast } from "@/composables/useToast";
@@ -1088,24 +1084,7 @@ async function isiIdentitasDariRiwayat(riwayat) {
   sedangIsiRiwayat = false;
   identitasDariRiwayat.value = true;
 }
-// ── Pemeriksaan riwayat NIK ──
-//
-// Dua RPC dengan tingkat akses berbeda (lihat db/02_pisah_identitas.sql):
-//
-//   cek_riwayat_nik(p_nik)      → anon boleh. HANYA data tanggal:
-//       { tanggal_skrining, tanggal_boleh_skrining_ulang,
-//         boleh_skrining_ulang }
-//       Dipakai untuk gate jeda 90 hari di form publik.
-//
-//   ambil_identitas_nik(p_nik)  → HANYA admin yang login. Identitas
-//       lengkap untuk mengisi form otomatis.
-//
-// Pemisahan ini wajib: fungsi lama mengembalikan 19 kolom termasuk nama,
-// alamat, dan nomor HP kepada pemanggil anonim, sehingga siapa pun yang
-// memegang anon key dapat memanen identitas pasien dari NIK saja.
-//
-// Konsekuensi yang disengaja: autofill hanya bekerja bila petugas login
-// sebagai admin. Pasien yang mengisi sendiri tidak mendapat autofill.
+// Riwayat dan autofill hanya melalui RPC khusus petugas.
 const nikStatus = ref({
   // 'kosong' | 'baru' | 'diblokir' | 'boleh_ulang' | 'gagal'
   status: "kosong",
@@ -1131,13 +1110,11 @@ function resetStatusNik() {
 function onNikInput() {
   form.value.nik = form.value.nik.replace(/\D/g, "");
   clearTimeout(nikDebounce);
-  if (form.value.nik.length < 16) {
-    resetStatusNik();
-    kosongkanIdentitasRiwayat();
-    return;
-  }
-  nikStatus.value.memeriksa = true;
-  nikDebounce = setTimeout(() => cekRiwayatNIK(form.value.nik), 600);
+  resetStatusNik();
+  kosongkanIdentitasRiwayat();
+  if (form.value.nik.length !== 16) return;
+  const nik = form.value.nik;
+  nikDebounce = setTimeout(() => cekRiwayatNIK(nik), 600);
 }
 
 /** Selisih hari kalender antara dua tanggal 'YYYY-MM-DD', bebas zona waktu. */
@@ -1149,29 +1126,22 @@ function selisihHariKalender(dariISO, sampaiISO) {
   );
 }
 
-/**
- * Coba isi form dari riwayat. Hanya berhasil bila sesi aktif milik admin;
- * bila tidak, RPC menolak dan form dibiarkan kosong tanpa pesan error
- * — bagi pasien anonim ini perilaku normal, bukan kegagalan.
- *
- * @returns {Promise<boolean>} true bila form benar-benar terisi
- */
-async function cobaIsiOtomatis(nik) {
-  try {
-    const { data, error } = await db.rpc("ambil_identitas_nik", { p_nik: nik });
-    if (error || !data || data.length === 0) return false;
-    await isiIdentitasDariRiwayat(data[0]);
-    return true;
-  } catch {
-    return false;
-  }
-}
+let aktif = true;
+onBeforeUnmount(() => {
+  aktif = false;
+  clearTimeout(nikDebounce);
+});
 
 async function cekRiwayatNIK(nik) {
-  store.nikDiblokir = false;
-  store.tanggalBolehSkrining = null;
+  const masihAktif = () => aktif && form.value.nik === nik;
   try {
-    const { data, error } = await db.rpc("cek_riwayat_nik", { p_nik: nik });
+    const { data: { session } } = await db.auth.getSession();
+    if (!session || !masihAktif()) return;
+    const { data: admin } = await db.rpc("is_admin");
+    if (admin !== true || !masihAktif()) return;
+    nikStatus.value.memeriksa = true;
+    const { data, error } = await db.rpc("ambil_identitas_nik", { p_nik: nik });
+    if (!masihAktif()) return;
     if (error) throw error;
 
     // Belum pernah diskrining.
@@ -1209,15 +1179,17 @@ async function cekRiwayatNIK(nik) {
       return;
     }
 
-    const terisi = await cobaIsiOtomatis(nik);
+    await isiIdentitasDariRiwayat(riwayat);
+    if (!masihAktif()) return;
     nikStatus.value = {
       status: "boleh_ulang",
       memeriksa: false,
       tanggalBoleh: "",
       sisaHari: null,
-      terisiOtomatis: terisi,
+      terisiOtomatis: true,
     };
   } catch {
+    if (!masihAktif()) return;
     // Gagal memeriksa: jangan blokir pasien karena gangguan jaringan.
     // Gate 90 hari tetap ditegakkan di server saat penyimpanan.
     nikStatus.value = {

@@ -159,7 +159,7 @@ async function handleLogin() {
     errorMsg.value =
       err?.message === "Invalid login credentials"
         ? "Email atau password salah."
-        : err?.message || "Gagal login. Periksa koneksi internet.";
+        : "Gagal login. Periksa koneksi internet.";
   } finally {
     loading.value = false;
   }

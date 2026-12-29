@@ -662,7 +662,7 @@ onMounted(() => {
     saveStatus.value = {
       icon: "check_circle",
       cls: "flex items-center gap-2 p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-sm text-emerald-700 font-medium",
-      msg: `Data tersimpan. Kode penerimaan: ${kodeReceipt(store.submissionId)}`,
+      msg: `Pengiriman diterima. Kode penerimaan: ${kodeReceipt(store.submissionId)}`,
     };
     return;
   }
@@ -776,17 +776,17 @@ async function simpanKeSupabase() {
     saveStatus.value = {
       icon: "check_circle",
       cls: "flex items-center gap-2 p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-sm text-emerald-700 font-medium",
-      msg: `Data tersimpan. Kode penerimaan: ${kodeReceipt(receipt)}`,
+      msg: `Pengiriman diterima. Kode penerimaan: ${kodeReceipt(receipt)}`,
     };
-    showToast("Data skrining berhasil disimpan!", "success");
-  } catch (err) {
+    showToast("Pengiriman skrining diterima.", "success");
+  } catch {
     if (currentScreeningKey.value !== screeningKey) return;
     saveStatus.value = {
       loading: false,
       retry: true,
       icon: "warning",
       cls: "flex items-center gap-2 p-3 rounded-xl bg-amber-50 border border-amber-200 text-sm text-amber-700 font-medium",
-      msg: "Gagal menyimpan: " + (err.message || "Cek koneksi internet."),
+      msg: "Pengiriman belum berhasil. Periksa data dan koneksi, lalu coba lagi.",
     };
     showToast("Gagal menyimpan data. Tekan Coba Simpan Ulang sebelum membuat skrining baru.", "error");
   }
