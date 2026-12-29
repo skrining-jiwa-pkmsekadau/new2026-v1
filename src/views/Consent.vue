@@ -51,8 +51,8 @@ function tolak() {
   <div class="relative flex flex-col min-h-screen bg-[#F0F7FF] page-enter">
     <header class="relative z-10 px-4 py-4 border-b border-slate-200 bg-white/80">
       <div class="max-w-2xl mx-auto">
-        <p class="text-sm font-bold text-slate-700">Persetujuan Penggunaan Data</p>
-        <p class="text-xs text-slate-500 mt-0.5">Langkah awal sebelum skrining</p>
+        <p class="text-base font-bold text-slate-800">Persetujuan Penggunaan Data</p>
+        <p class="text-sm text-slate-600 mt-0.5">Langkah awal sebelum skrining</p>
       </div>
     </header>
 
@@ -73,7 +73,7 @@ function tolak() {
               <h1 id="judul-ringkasan" class="text-base font-bold text-slate-800">
                 Sebelum mulai, mohon dibaca
               </h1>
-              <p class="text-xs text-slate-500 mt-1 leading-relaxed">
+              <p class="text-sm text-slate-600 mt-1 leading-relaxed">
                 Skrining ini mengumpulkan data kesehatan jiwa Anda. Menurut
                 Undang-Undang Nomor 27 Tahun 2022, data tersebut hanya boleh
                 dikumpulkan setelah Anda menyetujuinya.
@@ -85,7 +85,7 @@ function tolak() {
             <li
               v-for="r in RINGKASAN_CONSENT"
               :key="r"
-              class="text-sm text-slate-700 leading-relaxed flex gap-2"
+              class="text-base text-slate-700 leading-relaxed flex gap-2"
             >
               <span aria-hidden="true" class="text-blue-400 shrink-0">&bull;</span>
               <span>{{ r }}</span>
@@ -123,7 +123,7 @@ function tolak() {
               type="checkbox"
               class="mt-0.5 w-6 h-6 shrink-0 rounded border-2 border-slate-300 text-blue-600 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600"
             />
-            <label for="setuju" class="text-sm text-slate-700 leading-relaxed cursor-pointer">
+            <label for="setuju" class="text-base text-slate-700 leading-relaxed cursor-pointer">
               Saya telah membaca dan memahami pemberitahuan di atas, dan
               <strong>menyetujui</strong> pengumpulan serta penggunaan data saya
               oleh {{ PENGENDALI_DATA.nama }} untuk keperluan skrining kesehatan
@@ -134,20 +134,13 @@ function tolak() {
           <div class="flex flex-col sm:flex-row gap-3 mt-5">
             <button
               type="button"
-              @click="tolak"
-              class="flex-1 min-h-[48px] rounded-xl border-2 border-slate-200 hover:border-slate-300 bg-white hover:bg-slate-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-500 text-slate-600 font-semibold text-sm transition-colors"
-            >
-              Tidak sekarang
-            </button>
-            <button
-              type="button"
               @click="lanjut"
               :disabled="!setuju"
               :class="[
                 'flex-[2] min-h-[48px] rounded-xl font-bold text-sm transition-all flex items-center justify-center gap-2',
                 setuju
-                  ? 'bg-gradient-to-r from-[#0f4b80] to-[#1e88e5] hover:from-[#0a355c] hover:to-[#1565c0] text-white shadow-lg shadow-blue-500/20 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700'
-                  : 'bg-slate-100 text-slate-400 cursor-not-allowed',
+                  ? 'bg-gradient-to-r from-[#0f4b80] to-[#1565c0] hover:from-[#0a355c] hover:to-[#1565c0] text-white shadow-lg shadow-blue-500/20 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700'
+                  : 'bg-slate-100 text-slate-600 cursor-not-allowed',
               ]"
             >
               Setuju dan Lanjutkan
@@ -155,9 +148,16 @@ function tolak() {
                 >arrow_forward</span
               >
             </button>
+            <button
+              type="button"
+              @click="tolak"
+              class="flex-1 min-h-[48px] rounded-xl border-2 border-slate-200 hover:border-slate-300 bg-white hover:bg-slate-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-500 text-slate-600 font-semibold text-sm transition-colors"
+            >
+              Tidak sekarang
+            </button>
           </div>
 
-          <p class="text-[11px] text-slate-500 mt-3 leading-relaxed">
+          <p class="text-sm text-slate-600 mt-3 leading-relaxed">
             Anda dapat menarik persetujuan kapan saja dengan menghubungi
             Puskesmas. Penarikan tidak membatalkan pemrosesan yang sudah
             terjadi sebelumnya.
@@ -166,7 +166,7 @@ function tolak() {
       </div>
     </main>
 
-    <footer class="relative z-10 py-4 text-center text-xs text-slate-500">
+    <footer class="relative z-10 py-4 text-center text-sm text-slate-600">
       <RouterLink
         to="/privasi"
         class="inline-flex min-h-[44px] items-center underline hover:text-slate-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 rounded"

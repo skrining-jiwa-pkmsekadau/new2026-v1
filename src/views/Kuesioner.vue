@@ -15,8 +15,9 @@
       <div class="max-w-2xl mx-auto">
         <div class="flex items-center gap-3 pt-3 pb-2">
           <button
+            aria-label="Kembali"
             @click="handleBack"
-            class="flex items-center justify-center w-9 h-9 rounded-full bg-white/10 hover:bg-white/20 text-white transition-all shrink-0"
+            class="flex items-center justify-center w-11 h-11 rounded-full bg-white/10 hover:bg-white/20 text-white transition-all shrink-0"
           >
             <span class="material-symbols-outlined text-[20px]"
               >arrow_back</span
@@ -24,7 +25,7 @@
           </button>
           <div class="flex-1 min-w-0">
             <p
-              class="text-blue-200 text-[10px] font-semibold uppercase tracking-widest truncate"
+              class="text-blue-200 text-xs font-semibold uppercase tracking-widest truncate"
             >
               {{ data?.nama }}
             </p>
@@ -51,8 +52,8 @@
     </header>
 
     <!-- MAIN -->
-    <main class="flex-1 flex flex-col items-center px-4 py-6 relative z-10">
-      <div class="w-full max-w-2xl flex flex-col gap-5">
+    <main class="flex-1 flex flex-col items-center px-4 py-4 sm:py-6 relative z-10">
+      <div class="w-full max-w-2xl flex flex-col gap-3 sm:gap-5">
         <!-- Instruksi (soal pertama saja) -->
         <div
           v-if="store.currentQuestion === 0"
@@ -64,14 +65,14 @@
           >
           <div>
             <p
-              class="text-xs font-bold text-blue-500 uppercase tracking-wide mb-1"
+              class="text-xs font-bold text-blue-700 uppercase tracking-wide mb-1"
             >
               Petunjuk Pengisian
             </p>
             <!-- Petunjuk dirender sebagai potongan teks, bukan v-html.
                  Satu-satunya markup yang dipakai adalah <strong> untuk
                  penekanan, jadi tidak perlu menyuntikkan HTML mentah. -->
-            <p class="text-sm text-slate-600 leading-relaxed">
+            <p class="text-base text-slate-700 leading-snug">
               <template v-for="(bagian, i) in instruksiSegmen" :key="i">
                 <strong v-if="bagian.tebal" class="font-bold">{{
                   bagian.teks
@@ -80,7 +81,7 @@
               </template>
             </p>
             <p
-              class="text-xs text-slate-400 mt-2 font-medium flex items-center gap-1"
+              class="text-sm text-slate-600 mt-2 font-medium flex items-center gap-1"
             >
               <span class="material-symbols-outlined text-[13px]">person</span
               >{{ data?.sasaran }}
@@ -92,27 +93,10 @@
         <div
           class="bg-white rounded-2xl border border-slate-200 shadow-md overflow-hidden"
         >
-          <!-- Card Header -->
-          <div
-            class="px-5 py-4 bg-gradient-to-r from-slate-50 to-white border-b border-slate-100 flex items-center justify-between gap-3 flex-wrap"
-          >
-            <div class="flex items-center gap-2.5">
-              <div
-                class="w-8 h-8 rounded-full bg-[#0f4b80] flex items-center justify-center shrink-0 shadow-sm"
-              >
-                <span class="text-white text-xs font-bold">{{
-                  store.currentQuestion + 1
-                }}</span>
-              </div>
-              <span
-                class="text-xs font-semibold text-slate-400 uppercase tracking-wide"
-                >Soal {{ store.currentQuestion + 1 }} / {{ totalSoal }}</span
-              >
-            </div>
+          <div v-if="skalaBadge" class="px-4 pt-3 sm:px-5">
             <span
-              v-if="skalaBadge"
               :class="[
-                'px-2.5 py-1 rounded-full text-[11px] font-bold border',
+                'px-2.5 py-1 rounded-full text-xs font-bold border',
                 skalaBadge.cls,
               ]"
             >
@@ -137,10 +121,11 @@
                disembunyikan secara visual namun tetap dapat difokus
                (sr-only), sedangkan tampilan kartu dipertahankan lewat
                <label>. -->
-          <div class="p-5">
+          <div class="p-4 sm:p-5" :class="{ '!pt-2': skalaBadge }">
             <fieldset class="border-0 p-0 m-0">
               <legend
-                class="text-slate-800 font-semibold text-[15px] leading-relaxed mb-1"
+                ref="pertanyaan" tabindex="-1"
+                class="text-slate-800 font-semibold text-lg leading-snug mb-1"
               >
                 {{ soalNow?.teks }}
               </legend>
@@ -206,7 +191,7 @@
                   </div>
                   <span
                     :class="[
-                      'option-text text-sm font-bold',
+                      'option-text text-base font-bold',
                       isSelected(i) ? 'text-sky-700' : 'text-slate-600',
                     ]"
                     >{{ o.label }}</span
@@ -233,12 +218,12 @@
               </div>
 
               <!-- OPSI VERTIKAL (4 pilihan — PHQ-4 & EPDS) -->
-              <div v-else class="mt-5 flex flex-col gap-2.5">
+              <div v-else class="mt-3 flex flex-col gap-2">
                 <label
                   v-for="(o, i) in opsiList"
                   :key="i"
                   :class="[
-                    'option-card rounded-xl px-4 py-3.5 flex items-center gap-4 text-left cursor-pointer has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-blue-600',
+                    'option-card rounded-xl px-3 py-2.5 min-h-[52px] flex items-center gap-3 text-left cursor-pointer has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-blue-600',
                     isSelected(i) ? 'selected' : '',
                   ]"
                 >
@@ -267,7 +252,7 @@
                   </div>
                   <span
                     :class="[
-                      'option-text text-sm font-medium flex-1 leading-snug',
+                      'option-text text-base font-medium flex-1 leading-snug',
                       isSelected(i)
                         ? 'text-sky-800 font-semibold'
                         : 'text-slate-700',
@@ -319,15 +304,16 @@
           <div v-else class="flex-1"></div>
 
           <button
+            :disabled="!answered"
             @click="isLast ? submitKuesioner() : nextSoal()"
             :class="[
-              'flex-[2] py-3 rounded-xl font-bold text-sm transition-all flex items-center justify-center gap-2 group',
+              'flex-1 px-1 py-3 rounded-xl font-bold text-sm transition-all flex items-center justify-center gap-2 group',
               answered
-                ? 'bg-gradient-to-r from-[#0f4b80] to-[#1e88e5] hover:from-[#0a355c] hover:to-[#1565c0] text-white shadow-lg shadow-blue-500/20'
-                : 'bg-slate-100 text-slate-400 cursor-not-allowed pointer-events-none',
+                ? 'bg-gradient-to-r from-[#0f4b80] to-[#1565c0] hover:from-[#0a355c] hover:to-[#1565c0] text-white shadow-lg shadow-blue-500/20'
+                : 'bg-slate-100 text-slate-600 cursor-not-allowed pointer-events-none',
             ]"
           >
-            <span>{{ isLast ? "Lihat Hasil Skrining" : "Selanjutnya" }}</span>
+            <span>{{ isLast ? "Periksa Jawaban" : "Selanjutnya" }}</span>
             <span
               class="material-symbols-outlined text-[18px] group-hover:translate-x-0.5 transition-transform"
             >
@@ -355,7 +341,7 @@
     </main>
 
     <footer
-      class="relative z-10 py-4 text-center text-xs text-slate-400 no-print"
+      class="relative z-10 py-4 text-center text-sm text-slate-600 no-print"
     >
       © 2026 Puskesmas Sekadau. Sistem Skrining Jiwa Terpadu.
     </footer>
@@ -366,7 +352,7 @@
 </template>
 
 <script setup>
-import { computed, onMounted, ref } from "vue";
+import { computed, onMounted, ref, watch, nextTick } from "vue";
 import { useRouter } from "vue-router";
 import { useSkriningStore } from "@/stores/skriningStore";
 import { useToast } from "@/composables/useToast";
@@ -380,6 +366,13 @@ const store = useSkriningStore();
 const { showToast } = useToast();
 
 const showModal = ref(false);
+const pertanyaan = ref(null);
+
+function fokusPertanyaan() {
+  pertanyaan.value?.focus({ preventScroll: true });
+}
+
+watch(() => store.currentQuestion, fokusPertanyaan, { flush: "post" });
 
 // Guard: pastikan data tersedia
 onMounted(() => {
@@ -395,6 +388,7 @@ onMounted(() => {
 function onModalConfirm() {
   showModal.value = false;
   store.sudahSetujuJujur = true;
+  nextTick(fokusPertanyaan);
 }
 
 // ── Data Instrumen ──

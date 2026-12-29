@@ -407,7 +407,7 @@
                     class="material-symbols-outlined text-rose-400 text-[18px] shrink-0"
                     >warning</span
                   >
-                  <p class="text-xs text-rose-700 font-medium leading-relaxed">
+                  <p class="text-sm text-rose-800 font-medium leading-relaxed">
                     ⚠️ Jawaban "Ya, agak sering" pada pertanyaan No.10 menunjukkan kemungkinan
                     risiko mencelakai diri sendiri — diperlukan tindak lanjut
                     segera. Rujuk ke FKTL jika ada indikasi membahayakan diri.
@@ -444,7 +444,7 @@
                 <p class="text-sm font-bold text-red-700 mb-0.5">
                   Perlu Penanganan Segera
                 </p>
-                <p class="text-xs text-red-600 leading-relaxed">
+                <p class="text-sm text-red-700 leading-relaxed">
                   Harap segera hubungi tenaga kesehatan di Puskesmas Sekadau
                   atau kunjungi poli jiwa / IGD terdekat. Nomor bantuan ada di
                   bawah.
@@ -544,9 +544,9 @@
             v-if="saveStatus.retry"
             type="button"
             @click="simpanKeSupabase"
-            class="ml-auto px-3 py-1 rounded-lg bg-white/80 border border-amber-300 text-xs font-bold text-amber-800 hover:bg-white transition-all"
+            class="ml-auto min-h-[44px] px-3 py-1 rounded-lg bg-white/80 border border-amber-300 text-sm font-bold text-amber-800 hover:bg-white transition-all"
           >
-            Coba Simpan Ulang
+            Kirim Ulang
           </button>
         </div>
 
@@ -760,7 +760,7 @@ async function simpanKeSupabase() {
   saveStatus.value = {
     loading: true,
     cls: "flex items-center gap-2 p-3 rounded-xl bg-blue-50 border border-blue-100 text-sm text-blue-600 font-medium",
-    msg: "Menyimpan data ke server...",
+    msg: "Mengirim data ke server...",
   };
 
   try {
@@ -788,7 +788,7 @@ async function simpanKeSupabase() {
       cls: "flex items-center gap-2 p-3 rounded-xl bg-amber-50 border border-amber-200 text-sm text-amber-700 font-medium",
       msg: "Pengiriman belum berhasil. Periksa data dan koneksi, lalu coba lagi.",
     };
-    showToast("Gagal menyimpan data. Tekan Coba Simpan Ulang sebelum membuat skrining baru.", "error");
+    showToast("Pengiriman belum berhasil. Tekan Kirim Ulang untuk mencoba lagi.", "error");
   }
 }
 function goHome() {

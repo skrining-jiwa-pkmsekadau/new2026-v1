@@ -34,7 +34,7 @@
         <form @submit.prevent="handleLogin" class="space-y-5">
           <!-- Email -->
           <div>
-            <label class="block text-sm font-semibold text-slate-700 mb-1.5"
+            <label for="login-email" class="block text-sm font-semibold text-slate-700 mb-1.5"
               >Email</label
             >
             <div class="relative">
@@ -47,18 +47,20 @@
                 >
               </span>
               <input
+                id="login-email"
+                autocomplete="username"
                 v-model="email"
                 type="email"
                 placeholder="admin@puskesmas.go.id"
                 required
-                class="clean-input w-full pl-10 pr-4 py-3 rounded-xl text-sm placeholder:text-slate-400"
+                class="clean-input w-full pl-10 pr-4 py-3 rounded-xl text-base placeholder:text-slate-500"
               />
             </div>
           </div>
 
           <!-- Password -->
           <div>
-            <label class="block text-sm font-semibold text-slate-700 mb-1.5"
+            <label for="login-password" class="block text-sm font-semibold text-slate-700 mb-1.5"
               >Password</label
             >
             <div class="relative">
@@ -71,16 +73,19 @@
                 >
               </span>
               <input
+                id="login-password"
+                autocomplete="current-password"
                 v-model="password"
                 :type="showPwd ? 'text' : 'password'"
                 placeholder="Masukkan password"
                 required
-                class="clean-input w-full pl-10 pr-12 py-3 rounded-xl text-sm placeholder:text-slate-400"
+                class="clean-input w-full pl-10 pr-12 py-3 rounded-xl text-base placeholder:text-slate-500"
               />
               <button
                 type="button"
                 @click="showPwd = !showPwd"
-                class="absolute inset-y-0 right-0 pr-3 flex items-center text-slate-400 hover:text-slate-600"
+                :aria-label="showPwd ? 'Sembunyikan password' : 'Tampilkan password'"
+                class="absolute inset-y-0 right-0 w-11 flex items-center justify-center text-slate-600 hover:text-slate-800"
               >
                 <span class="material-symbols-outlined text-[20px]">{{
                   showPwd ? "visibility_off" : "visibility"
@@ -92,6 +97,7 @@
           <!-- Error Message -->
           <div
             v-if="errorMsg"
+            role="alert"
             class="flex items-center gap-2 p-3 rounded-xl bg-red-50 border border-red-200 text-sm text-red-700"
           >
             <span class="material-symbols-outlined text-[18px]">error</span>

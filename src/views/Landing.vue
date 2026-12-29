@@ -30,7 +30,7 @@
       :class="scrolled ? 'bg-white/70 backdrop-blur-2xl shadow-sm' : 'bg-transparent'"
     >
       <div class="max-w-7xl mx-auto flex items-center justify-between">
-        <div class="flex items-center gap-3 group cursor-pointer" @click="router.push('/')">
+        <router-link class="flex items-center gap-3 group" to="/" aria-label="Beranda PIJAR">
           <div
             class="w-10 h-10 rounded-xl bg-gradient-to-br from-[#0f4b80] to-[#1e88e5] flex items-center justify-center shadow-lg shadow-blue-500/20 group-hover:scale-110 transition-transform duration-500"
           >
@@ -38,12 +38,12 @@
           </div>
           <div class="flex flex-col">
             <span class="text-base font-black tracking-tight text-slate-800 leading-none mb-1">PIJAR</span>
-            <span class="text-[9px] text-slate-400 font-bold tracking-widest uppercase">UPTD Puskesmas Sekadau</span>
+            <span class="text-[11px] text-slate-600 font-bold tracking-widest uppercase">UPTD Puskesmas Sekadau</span>
           </div>
-        </div>
+        </router-link>
         <router-link
-          to="/login"
-          class="group flex items-center gap-2 px-5 py-2.5 rounded-full bg-slate-900/5 hover:bg-slate-900/10 transition-all text-xs font-bold text-slate-600 hover:text-slate-900 border border-transparent hover:border-slate-200"
+          to="/login" aria-label="Portal Admin"
+          class="group flex min-h-[44px] items-center gap-2 px-3 sm:px-5 py-2.5 rounded-full bg-slate-900/5 hover:bg-slate-900/10 transition-all text-xs font-bold text-slate-600 hover:text-slate-900 border border-transparent hover:border-slate-200"
         >
           <span class="material-symbols-outlined text-[18px] text-slate-400 group-hover:text-slate-600 transition-colors">admin_panel_settings</span>
           <span class="hidden sm:inline">Portal Admin</span>
@@ -56,7 +56,7 @@
       class="flex-grow flex flex-col items-center justify-center px-4 py-16 md:py-24 relative z-10"
     >
       <div
-        class="max-w-5xl w-full mx-auto flex flex-col items-center text-center gap-10"
+        class="max-w-5xl w-full mx-auto flex flex-col items-center text-center gap-6 sm:gap-10"
       >
         <!-- Status Badge — fade in + bobbing -->
         <div class="anim-fade-up" style="--delay: 0.1s">
@@ -71,7 +71,7 @@
                 class="relative inline-flex rounded-full h-2.5 w-2.5 bg-emerald-500"
               ></span>
             </span>
-            Layanan Aktif 24 Jam
+            Formulir tersedia 24 jam
           </div>
         </div>
 
@@ -110,21 +110,21 @@
 
         <!-- Descriptive Subtitle -->
         <p
-          class="anim-fade-up text-slate-500 max-w-xl mx-auto text-base md:text-lg leading-relaxed font-semibold italic opacity-80"
+          class="anim-fade-up text-slate-700 max-w-xl mx-auto text-base md:text-lg leading-relaxed font-medium"
           style="--delay: 0.9s"
         >
-          "Kesehatan jiwa anda adalah prioritas kami. <br class="hidden sm:block" /> Mulai deteksi dini dengan platform PIJAR sekarang."
+          Skrining kesehatan jiwa ini memerlukan sekitar 5 menit. <br class="hidden sm:block" /> Siapkan NIK sebelum memulai.
         </p>
 
         <!-- Premium CTA -->
         <div class="flex flex-col items-center gap-8 anim-fade-up" style="--delay: 1s">
           <router-link
-            to="/consent"
+            to="/consent" aria-label="Mulai Skrining"
             class="group relative isolate inline-flex w-full max-w-sm items-center justify-center gap-3 px-6 py-5 text-center sm:w-auto sm:max-w-none sm:gap-4 sm:px-16 sm:py-6 sm:whitespace-nowrap bg-slate-900 hover:bg-blue-600 text-white font-black text-lg sm:text-xl rounded-2xl shadow-2xl shadow-blue-500/20 transition-[background-color,transform,box-shadow] duration-500 hover:-translate-y-1"
           >
             <div class="absolute inset-0 -z-10 rounded-2xl bg-gradient-to-tr from-white/10 to-transparent opacity-0 group-hover:opacity-100 transition-opacity"></div>
             <span class="material-symbols-outlined text-[26px] sm:text-[28px] animate-pulse">radar</span>
-            <span>Mulai Pemeriksaan</span>
+            <span>Mulai Skrining</span>
             <span class="material-symbols-outlined text-[22px] sm:text-[24px] group-hover:translate-x-2 transition-transform duration-500">arrow_forward</span>
           </router-link>
 
@@ -133,7 +133,7 @@
             <div
               v-for="(pill, i) in pills"
               :key="pill.label"
-              class="flex items-center gap-2.5 px-5 py-2.5 rounded-full bg-white border border-slate-100/50 text-slate-500 text-[11px] font-bold shadow-[0_8px_30px_rgb(0,0,0,0.04)] hover:shadow-xl hover:border-blue-100 hover:-translate-y-1 transition-all duration-300"
+              class="flex items-center gap-2.5 px-5 py-2.5 rounded-full bg-white border border-slate-100/50 text-slate-600 text-sm font-bold shadow-[0_8px_30px_rgb(0,0,0,0.04)] hover:shadow-xl hover:border-blue-100 hover:-translate-y-1 transition-all duration-300"
             >
               <div :class="['w-6 h-6 rounded-lg flex items-center justify-center bg-opacity-10', pill.iconBg]">
                 <span :class="['material-symbols-outlined text-[16px]', pill.iconCls]">{{ pill.icon }}</span>
@@ -168,16 +168,16 @@
                   <div :class="['p-4 rounded-2xl shadow-sm transition-transform duration-500', card.iconBg]">
                     <span class="material-symbols-outlined text-[32px]">{{ card.icon }}</span>
                   </div>
-                  <span :class="['px-3.5 py-1.5 rounded-full text-[9px] font-black uppercase tracking-widest border-2', card.badgeCls]">
+                  <span :class="['px-3.5 py-1.5 rounded-full text-xs font-bold uppercase tracking-widest border-2', card.badgeCls]">
                     {{ card.usia }}
                   </span>
                 </div>
                 
                 <h3 class="text-xl font-black text-slate-800 mb-2 leading-tight">{{ card.title }}</h3>
-                <p class="text-xs text-slate-400 font-medium leading-relaxed mb-6">{{ card.desc }}</p>
+                <p class="text-sm text-slate-600 font-medium leading-relaxed mb-6">{{ card.desc }}</p>
                 
                 <div class="mt-auto flex items-center justify-between gap-2 pt-2 opacity-50">
-                   <span class="text-[9px] font-black font-mono tracking-tighter uppercase break-words">{{ card.sub }}</span>
+                   <span class="text-xs font-bold font-mono tracking-tighter uppercase break-words">{{ card.sub }}</span>
                    <span class="material-symbols-outlined text-[18px] shrink-0">read_more</span>
                 </div>
               </div>
@@ -191,7 +191,7 @@
         <!-- Refined How-It-Works -->
         <div ref="stepsRef" class="w-full mt-20 relative px-4">
           <div class="flex flex-col items-center mb-12">
-            <h3 :class="['text-[10px] font-black text-blue-500 uppercase tracking-[0.4em] mb-3 anim-scroll-fade', stepsVisible ? 'anim-scroll-visible' : '']">Workflow</h3>
+            <h3 :class="['text-[10px] font-black text-blue-500 uppercase tracking-[0.4em] mb-3 anim-scroll-fade', stepsVisible ? 'anim-scroll-visible' : '']">Cara pengisian</h3>
             <h2 :class="['text-3xl font-black text-slate-800 anim-scroll-fade', stepsVisible ? 'anim-scroll-visible' : '']" style="transition-delay: 0.1s">Tiga Langkah Mudah</h2>
           </div>
           
@@ -208,7 +208,7 @@
                   {{ step.num }}
                 </div>
                 <h4 class="text-lg font-black text-slate-800 mb-3">{{ step.title }}</h4>
-                <p class="text-xs text-slate-400 font-medium leading-relaxed">{{ step.desc }}</p>
+                <p class="text-sm text-slate-600 font-medium leading-relaxed">{{ step.desc }}</p>
               </div>
             </div>
           </div>
@@ -221,7 +221,7 @@
       class="relative z-10 w-full py-8 border-t border-slate-200/60 bg-white/60 backdrop-blur-sm"
     >
       <div class="max-w-7xl mx-auto px-6 text-center">
-        <p class="text-slate-400 text-xs font-medium">
+        <p class="text-slate-600 text-sm font-medium">
           © 2026 UPTD Puskesmas Sekadau — Dinas Kesehatan Kabupaten Sekadau,
           Kalimantan Barat
         </p>
@@ -236,9 +236,9 @@
 
 <script setup>
 import { ref, reactive, onMounted, onUnmounted } from "vue";
-import { useRouter } from "vue-router";
 
-const router = useRouter();
+
+
 
 /* ── Mouse Interaction States ── */
 const mousePos = reactive({ x: 0, y: 0 });

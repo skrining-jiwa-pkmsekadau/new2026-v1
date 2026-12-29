@@ -14,7 +14,8 @@
     <header class="sticky top-0 z-50 bg-[#0f4b80] px-4 py-4 shadow-lg">
       <div class="max-w-2xl mx-auto flex items-center gap-3">
         <button
-          class="flex items-center justify-center w-9 h-9 rounded-full bg-white/10 hover:bg-white/20 text-white transition-all shrink-0"
+          class="flex items-center justify-center w-11 h-11 rounded-full bg-white/10 hover:bg-white/20 text-white transition-all shrink-0"
+          aria-label="Kembali ke beranda"
           @click="router.push('/')"
         >
           <span class="material-symbols-outlined text-[20px]">arrow_back</span>
@@ -25,7 +26,7 @@
           </h1>
           <p class="text-blue-100 text-xs">Langkah 1 dari 3 — Data Diri</p>
         </div>
-        <div class="flex items-center gap-1.5 shrink-0">
+        <div class="hidden min-[390px]:flex items-center gap-1.5 shrink-0" aria-hidden="true">
           <div class="w-7 h-1.5 rounded-full bg-white"></div>
           <div class="w-7 h-1.5 rounded-full bg-white/30"></div>
           <div class="w-7 h-1.5 rounded-full bg-white/30"></div>
@@ -42,9 +43,9 @@
             <span class="material-symbols-outlined text-blue-600 text-[18px]">info</span>
           </div>
           <div>
-            <h3 class="text-sm font-bold text-blue-900 mb-1">Penting: Batas Waktu Skrining</h3>
-            <p class="text-xs text-blue-800 leading-relaxed">
-              Setiap pasien hanya diperbolehkan melakukan skrining <strong>1 kali dalam 90 hari (3 bulan)</strong>. Sistem akan otomatis menolak pengisian kuesioner jika belum melewati batas waktu tersebut.
+            <h3 class="text-sm font-bold text-blue-900 mb-1">Jeda skrining</h3>
+            <p class="text-sm text-blue-800 leading-relaxed">
+              Puskesmas mencatat <strong>satu hasil per NIK dalam 90 hari</strong>. Jika Anda perlu bantuan lebih awal, hubungi petugas Puskesmas.
             </p>
           </div>
         </div>
@@ -83,16 +84,16 @@
           </div>
         </div>
 
-        <!-- FORM CARD -->
-        <div
+        <form ref="formulir" novalidate @submit.prevent="submitIdentitas"
+          @focusout="tandaiKolom"
           class="bg-white rounded-2xl border border-slate-200 shadow-md overflow-hidden"
         >
           <!-- ── SEKSI 1: DATA DIRI ── -->
           <div
-            class="px-6 py-4 bg-gradient-to-r from-slate-50 to-white border-b border-slate-100"
+            class="px-4 sm:px-6 py-4 bg-gradient-to-r from-slate-50 to-white border-b border-slate-100"
           >
             <h2
-              class="text-xs font-bold text-slate-500 uppercase tracking-widest flex items-center gap-2"
+              class="text-sm font-bold text-slate-600 uppercase tracking-widest flex items-center gap-2"
             >
               <span class="material-symbols-outlined text-blue-400 text-[16px]"
                 >person</span
@@ -100,25 +101,27 @@
             </h2>
           </div>
 
-          <div class="p-6 space-y-5">
+          <div class="p-4 sm:p-6 space-y-5">
             <!-- Nama Lengkap -->
             <div>
               <label for="f-nama" class="block text-sm font-semibold text-slate-700 mb-1.5"
-                >Nama Lengkap <span class="text-red-400">*</span></label
+                >Nama Lengkap <span class="text-red-600">*</span></label
               >
               <input
-                  id="f-nama"
+                id="f-nama"
+                v-bind="atributKolom('nama')"
                 v-model="form.nama"
                 type="text"
-                placeholder="Masukkan nama lengkap sesuai KTP"
+                placeholder="Nama sesuai identitas"
                 class="warm-input w-full px-4 py-2.5 rounded-lg text-sm placeholder:text-slate-400 focus:outline-none"
               />
+              <p v-if="pesan.nama" id="error-nama" class="pesan-error">{{ pesan.nama }}</p>
             </div>
 
             <!-- NIK -->
             <div>
               <label for="f-nik" class="block text-sm font-semibold text-slate-700 mb-1.5"
-                >NIK <span class="text-red-400">*</span></label
+                >NIK <span class="text-red-600">*</span></label
               >
               <div class="relative">
                 <span
@@ -131,26 +134,28 @@
                 </span>
                 <input
                   id="f-nik"
+                  v-bind="atributKolom('nik')"
                   v-model="form.nik"
                   type="text"
                   inputmode="numeric"
                   pattern="[0-9]*"
                   maxlength="16"
-                  placeholder="16 digit Nomor Induk Kependudukan"
+                  placeholder="16 digit NIK"
                   class="warm-input w-full pl-10 pr-4 py-2.5 rounded-lg text-sm placeholder:text-slate-400 focus:outline-none font-mono"
                   @input="onNikInput"
                 />
               </div>
               <p
                 :class="[
-                  'text-xs mt-1 ml-1',
+                  'text-sm mt-1 ml-1',
                   form.nik.length === 16
-                    ? 'text-emerald-500 font-semibold'
-                    : 'text-slate-400',
+                    ? 'text-emerald-700 font-semibold'
+                    : 'text-slate-600',
                 ]"
               >
                 {{ form.nik.length }} / 16 digit
               </p>
+              <p v-if="pesan.nik" id="error-nik" class="pesan-error">{{ pesan.nik }}</p>
               <div
                 v-if="nikStatus.memeriksa"
                 class="mt-2 flex items-center gap-2 p-2.5 rounded-lg bg-slate-50 border border-slate-200 text-xs text-slate-500"
@@ -258,30 +263,28 @@
             </div>
 
             <!-- Tanggal Lahir + Usia -->
-            <div class="grid grid-cols-5 gap-3">
-              <div class="col-span-3">
+            <div class="grid grid-cols-[minmax(0,1fr)_auto] gap-2">
+              <div class="min-w-0">
                 <label for="f-tgl-lahir" class="block text-sm font-semibold text-slate-700 mb-1.5"
-                  >Tanggal Lahir <span class="text-red-400">*</span></label
+                  >Tanggal Lahir <span class="text-red-600">*</span></label
                 >
                 <input
                   id="f-tgl-lahir"
+                  v-bind="atributKolom('tglLahir')"
                   v-model="form.tglLahir"
                   type="date"
                   :max="hariIni()"
                   class="warm-input w-full px-4 py-2.5 rounded-lg text-sm focus:outline-none"
                 />
+                <p v-if="pesan.tglLahir" id="error-tglLahir" class="pesan-error">{{ pesan.tglLahir }}</p>
               </div>
-              <div class="col-span-2">
+              <div class="min-w-0">
                 <label class="block text-sm font-semibold text-slate-700 mb-1.5"
                   >Usia</label
                 >
                 <div
-                  class="warm-input w-full px-3 py-2.5 rounded-lg text-sm bg-slate-50 flex items-center gap-2 min-h-[42px]"
+                  class="warm-input w-full px-3 py-2.5 rounded-lg text-sm bg-slate-50 flex items-center gap-2 min-h-[48px]"
                 >
-                  <span
-                    class="material-symbols-outlined text-slate-400 text-[16px] shrink-0"
-                    >cake</span
-                  >
                   <span
                     v-if="usia >= 7"
                     class="text-slate-800 text-sm font-bold"
@@ -289,119 +292,44 @@
                   >
                   <span
                     v-else-if="usia > 0"
-                    class="text-red-500 text-sm font-bold"
+                    class="text-red-700 text-sm font-bold"
                     >{{ usia }} Tahun</span
                   >
-                  <span v-else class="text-slate-400 text-xs">Otomatis</span>
+                  <span v-else class="text-slate-600 text-sm">Otomatis</span>
                 </div>
               </div>
             </div>
 
             <!-- Jenis Kelamin -->
             <div>
-              <!-- Kelompok pilihan tunggal berbasis tombol. Ditandai
-                   role="radiogroup" + role="radio" + aria-checked agar
-                   pembaca layar mengumumkannya sebagai satu pilihan,
-                   bukan dua tombol lepas. -->
-              <span
-                id="lbl-gender"
-                class="block text-sm font-semibold text-slate-700 mb-2"
-                >Jenis Kelamin <span class="text-red-400">*</span></span
-              >
-              <div
-                class="grid grid-cols-2 gap-3"
-                role="radiogroup"
-                aria-labelledby="lbl-gender"
-              >
-                <button
-                  type="button"
-                  role="radio"
-                  :aria-checked="form.gender === 'L'"
-                  aria-label="Laki-laki"
-                  @click="form.gender = 'L'"
-                  :class="[
-                    'gender-btn flex items-center gap-3 p-3.5 rounded-xl border-2 transition-all',
-                    form.gender === 'L'
-                      ? 'border-blue-500 bg-blue-50'
-                      : 'border-slate-200 hover:border-blue-300',
-                  ]"
-                >
-                  <div
-                    :class="[
-                      'w-5 h-5 rounded-full border-2 flex items-center justify-center shrink-0 transition-all',
-                      form.gender === 'L'
-                        ? 'border-blue-500'
-                        : 'border-slate-300',
-                    ]"
+              <fieldset>
+                <legend class="mb-2 text-sm font-semibold text-slate-700">
+                  Jenis Kelamin <span class="text-red-600">*</span>
+                </legend>
+                <div class="grid grid-cols-2 gap-2">
+                  <label
+                    v-for="opsi in [{ label: 'Laki-laki', value: 'L' }, { label: 'Perempuan', value: 'P' }]"
+                    :key="opsi.value"
+                    class="pilihan"
                   >
-                    <div
-                      :class="[
-                        'w-2.5 h-2.5 rounded-full bg-blue-500 transition-all',
-                        form.gender === 'L'
-                          ? 'opacity-100 scale-100'
-                          : 'opacity-0 scale-50',
-                      ]"
-                    ></div>
-                  </div>
-                  <span
-                    :class="[
-                      'material-symbols-outlined text-[20px]',
-                      form.gender === 'L' ? 'text-blue-500' : 'text-slate-400',
-                    ]"
-                    >male</span
-                  >
-                  <span class="text-sm font-medium text-slate-700"
-                    >Laki-laki</span
-                  >
-                </button>
-                <button
-                  type="button"
-                  role="radio"
-                  :aria-checked="form.gender === 'P'"
-                  aria-label="Perempuan"
-                  @click="form.gender = 'P'"
-                  :class="[
-                    'gender-btn flex items-center gap-3 p-3.5 rounded-xl border-2 transition-all',
-                    form.gender === 'P'
-                      ? 'border-pink-500 bg-pink-50'
-                      : 'border-slate-200 hover:border-pink-300',
-                  ]"
-                >
-                  <div
-                    :class="[
-                      'w-5 h-5 rounded-full border-2 flex items-center justify-center shrink-0 transition-all',
-                      form.gender === 'P'
-                        ? 'border-pink-500'
-                        : 'border-slate-300',
-                    ]"
-                  >
-                    <div
-                      :class="[
-                        'w-2.5 h-2.5 rounded-full bg-pink-500 transition-all',
-                        form.gender === 'P'
-                          ? 'opacity-100 scale-100'
-                          : 'opacity-0 scale-50',
-                      ]"
-                    ></div>
-                  </div>
-                  <span
-                    :class="[
-                      'material-symbols-outlined text-[20px]',
-                      form.gender === 'P' ? 'text-pink-500' : 'text-slate-400',
-                    ]"
-                    >female</span
-                  >
-                  <span class="text-sm font-medium text-slate-700"
-                    >Perempuan</span
-                  >
-                </button>
-              </div>
+                    <input
+                      v-model="form.gender"
+                      type="radio"
+                      name="gender"
+                      :value="opsi.value"
+                      v-bind="atributKolom('gender')"
+                    />
+                    {{ opsi.label }}
+                  </label>
+                </div>
+                <p v-if="pesan.gender" id="error-gender" class="pesan-error">{{ pesan.gender }}</p>
+              </fieldset>
             </div>
 
             <!-- Nomor HP -->
             <div>
               <label for="f-hp" class="block text-sm font-semibold text-slate-700 mb-1.5"
-                >Nomor HP <span class="text-red-400">*</span></label
+                >Nomor HP <span class="text-red-600">*</span></label
               >
               <div class="relative">
                 <span
@@ -414,6 +342,7 @@
                 </span>
                 <input
                   id="f-hp"
+                  v-bind="atributKolom('hp')"
                   v-model="form.hp"
                   type="tel"
                   inputmode="numeric"
@@ -423,15 +352,16 @@
                   @input="form.hp = form.hp.replace(/\D/g, '')"
                 />
               </div>
+              <p v-if="pesan.hp" id="error-hp" class="pesan-error">{{ pesan.hp }}</p>
             </div>
           </div>
 
           <!-- ── SEKSI 2: ALAMAT ── -->
           <div
-            class="px-6 py-4 bg-gradient-to-r from-slate-50 to-white border-t border-b border-slate-100"
+            class="px-4 sm:px-6 py-4 bg-gradient-to-r from-slate-50 to-white border-t border-b border-slate-100"
           >
             <h2
-              class="text-xs font-bold text-slate-500 uppercase tracking-widest flex items-center gap-2"
+              class="text-sm font-bold text-slate-600 uppercase tracking-widest flex items-center gap-2"
             >
               <span class="material-symbols-outlined text-blue-400 text-[16px]"
                 >location_on</span
@@ -439,19 +369,20 @@
             </h2>
           </div>
 
-          <div class="p-6 space-y-5">
+          <div class="p-4 sm:p-6 space-y-5">
             <!-- Kecamatan -->
             <div>
               <label for="f-kecamatan" class="block text-sm font-semibold text-slate-700 mb-1.5"
-                >Kecamatan <span class="text-red-400">*</span></label
+                >Kecamatan <span class="text-red-600">*</span></label
               >
               <div class="relative">
                 <select
                   id="f-kecamatan"
+                  v-bind="atributKolom('kecamatan')"
                   v-model="form.kecamatan"
                   class="warm-input w-full px-4 py-2.5 rounded-lg text-sm focus:outline-none appearance-none pr-10"
                 >
-                  <option value="">-- Pilih Kecamatan --</option>
+                  <option value="">Pilih Kecamatan</option>
                   <option v-for="kec in kecamatanList" :key="kec" :value="kec">
                     {{ kec }}
                   </option>
@@ -465,24 +396,26 @@
                   >
                 </span>
               </div>
+              <p v-if="pesan.kecamatan" id="error-kecamatan" class="pesan-error">{{ pesan.kecamatan }}</p>
             </div>
 
             <!-- Desa -->
             <div>
               <label for="f-desa" class="block text-sm font-semibold text-slate-700 mb-1.5"
-                >Desa / Kelurahan <span class="text-red-400">*</span></label
+                >Desa / Kelurahan <span class="text-red-600">*</span></label
               >
               <div class="relative">
                 <select
                   id="f-desa"
+                  v-bind="atributKolom('desa')"
                   v-model="form.desa"
                   class="warm-input w-full px-4 py-2.5 rounded-lg text-sm focus:outline-none appearance-none pr-10"
                 >
                   <option value="">
                     {{
                       form.kecamatan
-                        ? "-- Pilih Desa/Kelurahan --"
-                        : "-- Pilih Kecamatan terlebih dahulu --"
+                        ? "Pilih desa"
+                        : "Pilih kecamatan dulu"
                     }}
                   </option>
                   <option v-for="d in desaList" :key="d" :value="d">
@@ -498,29 +431,32 @@
                   >
                 </span>
               </div>
+              <p v-if="pesan.desa" id="error-desa" class="pesan-error">{{ pesan.desa }}</p>
             </div>
 
             <!-- Alamat -->
             <div>
               <label for="f-alamat" class="block text-sm font-semibold text-slate-700 mb-1.5"
-                >Alamat Lengkap <span class="text-red-400">*</span></label
+                >Alamat Lengkap <span class="text-red-600">*</span></label
               >
               <textarea
-                  id="f-alamat"
+                id="f-alamat"
+                v-bind="atributKolom('alamat')"
                 v-model="form.alamat"
                 rows="2"
-                placeholder="Jl. Nama Jalan, No. Rumah, RT/RW"
+                placeholder="Jalan, nomor, RT/RW"
                 class="warm-input w-full px-4 py-2.5 rounded-lg text-sm placeholder:text-slate-400 focus:outline-none resize-none"
               ></textarea>
+              <p v-if="pesan.alamat" id="error-alamat" class="pesan-error">{{ pesan.alamat }}</p>
             </div>
           </div>
 
           <!-- ── SEKSI 3: PENDIDIKAN & PEKERJAAN ── -->
           <div
-            class="px-6 py-4 bg-gradient-to-r from-slate-50 to-white border-t border-b border-slate-100"
+            class="px-4 sm:px-6 py-4 bg-gradient-to-r from-slate-50 to-white border-t border-b border-slate-100"
           >
             <h2
-              class="text-xs font-bold text-slate-500 uppercase tracking-widest flex items-center gap-2"
+              class="text-sm font-bold text-slate-600 uppercase tracking-widest flex items-center gap-2"
             >
               <span class="material-symbols-outlined text-blue-400 text-[16px]"
                 >school</span
@@ -528,11 +464,11 @@
             </h2>
           </div>
 
-          <div class="p-6 space-y-5">
+          <div class="p-4 sm:p-6 space-y-5">
             <!-- Pendidikan -->
             <div>
               <label for="f-pendidikan" class="block text-sm font-semibold text-slate-700 mb-1.5"
-                >Pendidikan Terakhir <span class="text-red-400">*</span></label
+                >Pendidikan Terakhir <span class="text-red-600">*</span></label
               >
               <div class="relative">
                 <span
@@ -541,10 +477,11 @@
                 >
                 <select
                   id="f-pendidikan"
+                  v-bind="atributKolom('pendidikan')"
                   v-model="form.pendidikan"
                   class="w-full pl-9 pr-4 py-3 rounded-xl border-2 border-slate-200 focus:border-blue-400 focus:outline-none bg-white text-slate-700 text-sm font-medium appearance-none transition-all"
                 >
-                  <option value="">-- Pilih Pendidikan --</option>
+                  <option value="">Pilih Pendidikan</option>
                   <option v-for="p in pendidikanOptions" :key="p" :value="p">
                     {{ p }}
                   </option>
@@ -554,12 +491,13 @@
                   >expand_more</span
                 >
               </div>
+              <p v-if="pesan.pendidikan" id="error-pendidikan" class="pesan-error">{{ pesan.pendidikan }}</p>
             </div>
 
             <!-- Pekerjaan -->
             <div>
               <label for="f-pekerjaan" class="block text-sm font-semibold text-slate-700 mb-1.5"
-                >Pekerjaan <span class="text-red-400">*</span></label
+                >Pekerjaan <span class="text-red-600">*</span></label
               >
               <div class="relative">
                 <span
@@ -568,10 +506,11 @@
                 >
                 <select
                   id="f-pekerjaan"
+                  v-bind="atributKolom('pekerjaan')"
                   v-model="form.pekerjaan"
                   class="w-full pl-9 pr-4 py-3 rounded-xl border-2 border-slate-200 focus:border-blue-400 focus:outline-none bg-white text-slate-700 text-sm font-medium appearance-none transition-all"
                 >
-                  <option value="">-- Pilih Pekerjaan --</option>
+                  <option value="">Pilih Pekerjaan</option>
                   <option v-for="p in pekerjaanOptions" :key="p" :value="p">
                     {{ p }}
                   </option>
@@ -581,12 +520,13 @@
                   >expand_more</span
                 >
               </div>
+              <p v-if="pesan.pekerjaan" id="error-pekerjaan" class="pesan-error">{{ pesan.pekerjaan }}</p>
             </div>
 
             <!-- Nama Sekolah (Kondisional untuk Pelajar) -->
             <div v-if="form.pekerjaan === 'Pelajar'">
               <label for="f-sekolah" class="block text-sm font-semibold text-slate-700 mb-1.5"
-                >Nama Sekolah <span class="text-red-400">*</span></label
+                >Nama Sekolah <span class="text-red-600">*</span></label
               >
               <div class="relative">
                 <span
@@ -595,10 +535,11 @@
                 >
                 <select
                   id="f-sekolah"
+                  v-bind="atributKolom('namaSekolah')"
                   v-model="form.namaSekolah"
                   class="w-full pl-9 pr-4 py-3 rounded-xl border-2 border-slate-200 focus:border-blue-400 focus:outline-none bg-white text-slate-700 text-sm font-medium appearance-none transition-all"
                 >
-                  <option value="">-- Pilih Sekolah --</option>
+                  <option value="">Pilih Sekolah</option>
                   <option v-for="s in namaSekolahOptions" :key="s" :value="s">
                     {{ s }}
                   </option>
@@ -608,12 +549,13 @@
                   >expand_more</span
                 >
               </div>
+              <p v-if="pesan.namaSekolah" id="error-namaSekolah" class="pesan-error">{{ pesan.namaSekolah }}</p>
             </div>
 
             <!-- Nama Kampus (Kondisional untuk Mahasiswa) -->
             <div v-if="form.pekerjaan === 'Mahasiswa'">
               <label for="f-kampus" class="block text-sm font-semibold text-slate-700 mb-1.5"
-                >Nama Kampus <span class="text-red-400">*</span></label
+                >Nama Kampus <span class="text-red-600">*</span></label
               >
               <div class="relative">
                 <span
@@ -622,10 +564,11 @@
                 >
                 <select
                   id="f-kampus"
+                  v-bind="atributKolom('namaSekolah')"
                   v-model="form.namaSekolah"
                   class="w-full pl-9 pr-4 py-3 rounded-xl border-2 border-slate-200 focus:border-blue-400 focus:outline-none bg-white text-slate-700 text-sm font-medium appearance-none transition-all"
                 >
-                  <option value="">-- Pilih Kampus --</option>
+                  <option value="">Pilih Kampus</option>
                   <option v-for="k in namaKampusOptions" :key="k" :value="k">
                     {{ k }}
                   </option>
@@ -635,12 +578,13 @@
                   >expand_more</span
                 >
               </div>
+              <p v-if="pesan.namaSekolah" id="error-namaSekolah" class="pesan-error">{{ pesan.namaSekolah }}</p>
             </div>
 
             <!-- Tempat Skrining -->
             <div>
               <label for="f-tempat" class="block text-sm font-semibold text-slate-700 mb-1.5"
-                >Tempat Skrining <span class="text-red-400">*</span></label
+                >Tempat Skrining <span class="text-red-600">*</span></label
               >
               <div class="relative">
                 <span
@@ -649,22 +593,24 @@
                 >
                 <input
                   id="f-tempat"
+                  v-bind="atributKolom('tempatSkrining')"
                   v-model="form.tempatSkrining"
                   type="text"
-                  placeholder="Contoh: Puskesmas Sekadau, SDN 01 Sekadau, Posyandu..."
+                  placeholder="Contoh: Puskesmas"
                   class="w-full pl-9 pr-4 py-3 rounded-xl border-2 border-slate-200 focus:border-blue-400 focus:outline-none bg-white text-slate-700 text-sm font-medium transition-all placeholder:text-slate-300"
                 />
               </div>
-              <p class="text-[11px] text-slate-400 mt-1 ml-1">
+              <p class="text-sm text-slate-600 mt-1 ml-1">
                 Isi sesuai lokasi skrining dilakukan (Puskesmas, Sekolah,
                 Posyandu, Rumah, dll.)
               </p>
+              <p v-if="pesan.tempatSkrining" id="error-tempatSkrining" class="pesan-error">{{ pesan.tempatSkrining }}</p>
             </div>
           </div>
 
           <!-- ── SEKSI 4: HAMIL/NIFAS (KONDISIONAL) ── -->
           <template v-if="showHamilSection">
-            <div class="px-6 py-4 bg-rose-50 border-t border-b border-rose-100">
+            <div class="px-4 sm:px-6 py-4 bg-rose-50 border-t border-b border-rose-100">
               <h2
                 class="text-xs font-bold text-rose-500 uppercase tracking-widest flex items-center gap-2"
               >
@@ -675,86 +621,29 @@
                 Kondisi Kehamilan
               </h2>
             </div>
-            <div class="p-6">
-              <p
-                id="lbl-hamil"
-                class="text-sm font-semibold text-slate-700 mb-3"
-              >
-                Apakah saat ini sedang hamil atau dalam masa nifas?
-                <span class="text-red-400">*</span>
-              </p>
-              <div
-                class="grid grid-cols-2 gap-3"
-                role="radiogroup"
-                aria-labelledby="lbl-hamil"
-              >
-                <button
-                  type="button"
-                  role="radio"
-                  :aria-checked="form.hamil === 'ya'"
-                  aria-label="Ya, sedang hamil atau nifas"
-                  @click="form.hamil = 'ya'"
-                  :class="[
-                    'hamil-btn flex items-center gap-3 p-4 rounded-xl border-2 transition-all',
-                    form.hamil === 'ya'
-                      ? 'border-rose-500 bg-rose-50'
-                      : 'border-slate-200 hover:border-rose-300',
-                  ]"
-                >
-                  <div
-                    :class="[
-                      'w-5 h-5 rounded-full border-2 flex items-center justify-center shrink-0',
-                      form.hamil === 'ya'
-                        ? 'border-rose-500'
-                        : 'border-slate-300',
-                    ]"
+            <div class="p-4 sm:p-6">
+              <fieldset>
+                <legend class="mb-2 text-sm font-semibold text-slate-700">
+                  Apakah saat ini sedang hamil atau dalam masa nifas? <span class="text-red-600">*</span>
+                </legend>
+                <div class="grid grid-cols-2 gap-2">
+                  <label
+                    v-for="opsi in [{ label: 'Ya', value: 'ya' }, { label: 'Tidak', value: 'tidak' }]"
+                    :key="opsi.value"
+                    class="pilihan"
                   >
-                    <div
-                      :class="[
-                        'w-2.5 h-2.5 rounded-full bg-rose-500 transition-all',
-                        form.hamil === 'ya'
-                          ? 'opacity-100 scale-100'
-                          : 'opacity-0 scale-50',
-                      ]"
-                    ></div>
-                  </div>
-                  <span class="text-sm font-semibold text-slate-700">Ya</span>
-                </button>
-                <button
-                  type="button"
-                  role="radio"
-                  :aria-checked="form.hamil === 'tidak'"
-                  aria-label="Tidak sedang hamil atau nifas"
-                  @click="form.hamil = 'tidak'"
-                  :class="[
-                    'hamil-btn flex items-center gap-3 p-4 rounded-xl border-2 transition-all',
-                    form.hamil === 'tidak'
-                      ? 'border-slate-500 bg-slate-50'
-                      : 'border-slate-200 hover:border-slate-400',
-                  ]"
-                >
-                  <div
-                    :class="[
-                      'w-5 h-5 rounded-full border-2 flex items-center justify-center shrink-0',
-                      form.hamil === 'tidak'
-                        ? 'border-slate-500'
-                        : 'border-slate-300',
-                    ]"
-                  >
-                    <div
-                      :class="[
-                        'w-2.5 h-2.5 rounded-full bg-slate-500 transition-all',
-                        form.hamil === 'tidak'
-                          ? 'opacity-100 scale-100'
-                          : 'opacity-0 scale-50',
-                      ]"
-                    ></div>
-                  </div>
-                  <span class="text-sm font-semibold text-slate-700"
-                    >Tidak</span
-                  >
-                </button>
-              </div>
+                    <input
+                      v-model="form.hamil"
+                      type="radio"
+                      name="hamil"
+                      :value="opsi.value"
+                      v-bind="atributKolom('hamil')"
+                    />
+                    {{ opsi.label }}
+                  </label>
+                </div>
+                <p v-if="pesan.hamil" id="error-hamil" class="pesan-error">{{ pesan.hamil }}</p>
+              </fieldset>
             </div>
           </template>
 
@@ -765,7 +654,7 @@
                Kuesioner MMYS usia 7-9 tahun bahkan diisi orang tua atau
                pengasuh (juknis KJ.02.02/B.III/1107/2025 hal. 4). -->
           <template v-if="perluPersetujuanWali">
-            <div class="px-6 py-4 bg-amber-50 border-t border-b border-amber-200">
+            <div class="px-4 sm:px-6 py-4 bg-amber-50 border-t border-b border-amber-200">
               <h2
                 class="text-xs font-bold text-amber-700 uppercase tracking-widest flex items-center gap-2"
               >
@@ -777,7 +666,7 @@
                 Persetujuan Orang Tua / Wali
               </h2>
             </div>
-            <div class="p-6">
+            <div class="p-4 sm:p-6">
               <p class="text-sm text-slate-700 leading-relaxed mb-3">
                 Usia pasien <strong>{{ usia }} tahun</strong>, di bawah 18 tahun.
                 Persetujuan penggunaan data harus diberikan oleh orang tua atau
@@ -788,6 +677,7 @@
               >
                 <input
                   id="setuju-wali"
+                  v-bind="atributKolom('wali')"
                   :checked="store.consentWali"
                   type="checkbox"
                   class="mt-0.5 w-5 h-5 shrink-0 rounded border-2 border-slate-300 text-amber-600 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-600"
@@ -802,22 +692,23 @@
                   keperluan skrining kesehatan jiwa dan tindak lanjutnya.
                 </label>
               </div>
-              <p class="text-[11px] text-amber-700 mt-2 ml-1 leading-relaxed">
+              <p v-if="pesan.wali" id="error-wali" class="pesan-error">{{ pesan.wali }}</p>
+              <p class="text-sm text-amber-800 mt-2 ml-1 leading-relaxed">
                 Skrining tidak dapat dilanjutkan tanpa persetujuan ini.
               </p>
             </div>
           </template>
 
           <!-- ── FOOTER FORM ── -->
-          <div class="p-6 bg-slate-50 border-t border-slate-100">
+          <div class="p-4 sm:p-6 bg-slate-50 border-t border-slate-100">
             <button
-              @click="submitIdentitas"
+              type="submit"
               :disabled="store.nikDiblokir"
               :class="[
                 'w-full py-3.5 text-white font-bold text-base rounded-xl shadow-lg shadow-blue-500/20 hover:shadow-blue-500/30 transition-all duration-300 flex items-center justify-center gap-2 group',
                 store.nikDiblokir
                   ? 'bg-slate-300 cursor-not-allowed opacity-50'
-                  : 'bg-gradient-to-r from-[#0f4b80] to-[#1e88e5] hover:from-[#0a355c] hover:to-[#1565c0]',
+                  : 'bg-gradient-to-r from-[#0f4b80] to-[#1565c0] hover:from-[#0a355c] hover:to-[#1565c0]',
               ]"
             >
               <span>Lanjutkan ke Skrining</span>
@@ -826,20 +717,20 @@
                 >arrow_forward</span
               >
             </button>
-            <p class="text-center text-xs text-slate-400 mt-3">
+            <p class="text-center text-sm text-slate-600 mt-3">
               <span class="material-symbols-outlined text-[14px] align-middle"
                 >lock</span
               >
               Data Anda dijaga kerahasiaannya sesuai regulasi kesehatan.
             </p>
           </div>
-        </div>
+        </form>
       </div>
     </main>
 
     <!-- FOOTER -->
     <footer
-      class="relative z-10 py-6 text-center text-xs text-slate-400 no-print border-t border-slate-100 bg-white/50"
+      class="relative z-10 py-6 text-center text-sm text-slate-600 no-print border-t border-slate-100 bg-white/50"
     >
       © 2026 Puskesmas Sekadau. Sistem Skrining Jiwa Terpadu.
     </footer>
@@ -1203,55 +1094,71 @@ async function cekRiwayatNIK(nik) {
 }
 
 // ── Submit ──
-function submitIdentitas() {
-  if (nikStatus.value.memeriksa)
-    return showToast(
-      "Sedang memeriksa riwayat NIK, mohon tunggu...",
-      "warning",
-    );
+const formulir = ref(null);
+const diperiksa = ref({});
+const sudahSubmit = ref(false);
+
+const pesan = computed(() => {
   const f = form.value;
-  if (!f.nama.trim()) return showToast("Nama lengkap harus diisi.", "error");
-  if (!f.nik || f.nik.length !== 16)
-    return showToast("NIK harus tepat 16 digit.", "error");
-  if (!f.tglLahir) return showToast("Tanggal lahir harus diisi.", "error");
-  if (usia.value < 7)
-    return showToast("Usia minimal untuk skrining adalah 7 tahun.", "warning");
-  if (!f.gender)
-    return showToast("Pilih jenis kelamin terlebih dahulu.", "error");
-  if (!f.hp.trim()) return showToast("Nomor HP harus diisi.", "error");
-  if (!f.kecamatan)
-    return showToast("Pilih kecamatan terlebih dahulu.", "error");
-  if (!f.desa)
-    return showToast("Pilih desa/kelurahan terlebih dahulu.", "error");
-  if (!f.alamat.trim())
-    return showToast("Alamat lengkap harus diisi.", "error");
-  if (!f.pendidikan) return showToast("Pilih pendidikan terakhir.", "error");
-  if (!f.pekerjaan.trim()) return showToast("Pekerjaan harus diisi.", "error");
-
-  if (f.pekerjaan === "Pelajar" && !f.namaSekolah.trim())
-    return showToast("Nama sekolah harus dipilih.", "error");
-  if (f.pekerjaan === "Mahasiswa" && !f.namaSekolah.trim())
-    return showToast("Nama kampus harus dipilih.", "error");
-
-  if (!f.tempatSkrining.trim())
-    return showToast("Tempat skrining harus diisi.", "error");
-
-  let hamilNifas = false;
-  if (showHamilSection.value) {
-    if (!f.hamil) return showToast("Pilih status kehamilan / nifas.", "error");
-    hamilNifas = f.hamil === "ya";
+  const errors = {};
+  if (!f.nama.trim()) errors.nama = "Isi nama lengkap.";
+  if (f.nik.length !== 16) {
+    errors.nik = f.nik.length > 0 && f.nik.length < 16
+      ? `NIK masih kurang ${16 - f.nik.length} digit.`
+      : "Isi 16 digit NIK.";
   }
-
-  // Persetujuan orang tua/wali wajib untuk pasien di bawah 18 tahun.
-  // Diperiksa di sini, bukan hanya dengan menonaktifkan tombol, agar
-  // tidak dapat dilewati dari devtools.
+  if (!f.tglLahir) errors.tglLahir = "Isi tanggal lahir.";
+  else if (usia.value < 7) errors.tglLahir = "Usia minimal untuk skrining adalah 7 tahun.";
+  if (!f.gender) errors.gender = "Pilih jenis kelamin.";
+  if (!f.hp.trim()) errors.hp = "Isi nomor HP.";
+  if (!f.kecamatan) errors.kecamatan = "Pilih kecamatan.";
+  if (!f.desa) errors.desa = "Pilih desa atau kelurahan.";
+  if (!f.alamat.trim()) errors.alamat = "Isi alamat lengkap.";
+  if (!f.pendidikan) errors.pendidikan = "Pilih pendidikan terakhir.";
+  if (!f.pekerjaan.trim()) errors.pekerjaan = "Pilih pekerjaan.";
+  if (!f.namaSekolah.trim()) {
+    if (f.pekerjaan === "Pelajar") errors.namaSekolah = "Pilih sekolah.";
+    if (f.pekerjaan === "Mahasiswa") errors.namaSekolah = "Pilih kampus.";
+  }
+  if (!f.tempatSkrining.trim()) errors.tempatSkrining = "Isi tempat skrining.";
+  if (showHamilSection.value && !f.hamil) errors.hamil = "Pilih status kehamilan atau nifas.";
   if (perluPersetujuanWali.value && !store.consentWali) {
-    return showToast(
-      "Centang persetujuan orang tua / wali terlebih dahulu.",
-      "warning",
-    );
+    errors.wali = "Persetujuan orang tua atau wali diperlukan.";
   }
 
+  if (sudahSubmit.value) return errors;
+  return Object.fromEntries(Object.entries(errors).filter(([key]) => diperiksa.value[key]));
+});
+
+function atributKolom(key) {
+  return {
+    required: true,
+    "data-kolom": key,
+    "aria-invalid": Boolean(pesan.value[key]),
+    "aria-describedby": pesan.value[key] ? `error-${key}` : undefined,
+  };
+}
+
+function tandaiKolom(event) {
+  const key = event.target.dataset.kolom;
+  if (key && event.relatedTarget?.dataset.kolom !== key) diperiksa.value[key] = true;
+}
+
+async function submitIdentitas() {
+  if (nikStatus.value.memeriksa)
+    return showToast("Sedang memeriksa riwayat NIK, mohon tunggu...", "warning");
+
+  sudahSubmit.value = true;
+  if (Object.keys(pesan.value).length) {
+    await nextTick();
+    const pertama = formulir.value.querySelector('[aria-invalid="true"]');
+    pertama?.focus({ preventScroll: true });
+    pertama?.scrollIntoView({ block: "center" });
+    return;
+  }
+
+  const f = form.value;
+  const hamilNifas = showHamilSection.value && f.hamil === "ya";
   if (store.nikDiblokir) {
     // tanggalBolehSkrining kini string 'YYYY-MM-DD' dari server,
     // bukan objek Date. formatTanggalID menerima string ISO.
@@ -1297,3 +1204,48 @@ function submitIdentitas() {
   router.push("/kuesioner");
 }
 </script>
+
+<style scoped>
+form :is(input[type="text"], input[type="tel"], input[type="date"], select, textarea) {
+  font-size: 1rem;
+  min-height: 48px;
+  min-width: 0;
+  border: 1px solid #8494a7;
+  border-radius: 0.75rem;
+}
+form select[data-kolom] { padding-right: 2.25rem; }
+form [data-kolom]::placeholder { color: #64748b; }
+.pilihan {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  min-height: 48px;
+  border: 1px solid #8494a7;
+  border-radius: 0.75rem;
+  color: #334155;
+  cursor: pointer;
+}
+.pilihan:has(:checked) {
+  background: #eff6ff;
+  border-color: #1d4ed8;
+  color: #1e40af;
+}
+form [data-kolom][aria-invalid="true"], .pilihan:has([aria-invalid="true"]) {
+  border-color: #b91c1c;
+}
+form [data-kolom]:focus-visible {
+  outline: 3px solid #1d4ed8;
+  outline-offset: 2px;
+}
+.pesan-error {
+  margin-top: 0.375rem;
+  color: #b91c1c;
+  font-size: 0.875rem;
+}
+@media (max-width: 359px) {
+  .pilihan { font-size: 0.875rem; gap: 0.25rem; }
+  #f-tgl-lahir { padding-inline: 0.25rem; }
+  form select[data-kolom] { padding-right: 1.75rem; }
+}
+</style>

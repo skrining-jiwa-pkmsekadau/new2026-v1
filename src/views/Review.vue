@@ -6,6 +6,7 @@
       <!-- Header -->
       <div class="flex items-center gap-3 mb-6">
         <button
+          aria-label="Kembali ke pertanyaan terakhir"
           @click="goBackToLastQuestion"
           :disabled="sedangMenyimpan"
           class="w-11 h-11 flex items-center justify-center rounded-xl bg-white border border-slate-200 hover:bg-slate-50 shadow-sm disabled:opacity-50 disabled:cursor-not-allowed"
@@ -16,7 +17,7 @@
         </button>
         <div>
           <h1 class="text-lg font-bold text-slate-800">Konfirmasi Jawaban</h1>
-          <p class="text-xs text-slate-500">Periksa sebelum hasil dihitung</p>
+          <p class="text-sm text-slate-600">Periksa sebelum hasil dihitung</p>
         </div>
       </div>
 
@@ -28,7 +29,7 @@
           <p class="text-sm font-bold text-slate-800">
             {{ store.patientData.nama_lengkap }}
           </p>
-          <p class="text-xs text-slate-500">
+          <p class="text-sm text-slate-600">
             {{ store.patientData.usia }} thn &middot;
             {{
               store.patientData.jenis_kelamin === "L"
@@ -81,14 +82,14 @@
             {{ s.nomor ?? i + 1 }}
           </span>
           <div class="flex-1 min-w-0">
-            <p class="text-xs text-slate-600 leading-relaxed mb-1.5">
+            <p class="text-base text-slate-700 leading-relaxed mb-1.5">
               {{ s.teks }}
             </p>
             <span
               v-if="store.answers[i] !== undefined"
-              class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-semibold border bg-emerald-50 text-emerald-700 border-emerald-200"
+              class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-sm font-semibold border bg-blue-50 text-blue-900 border-blue-200"
             >
-              &#10003; {{ getAnswerLabel(i) }}
+              {{ getAnswerLabel(i) }}
             </span>
             <span
               v-else
@@ -98,8 +99,9 @@
             </span>
           </div>
           <button
+            :aria-label="`Ubah jawaban pertanyaan ${i + 1}`"
             @click="ubahJawaban(i)"
-            class="shrink-0 mt-0.5 px-2.5 py-1 rounded-lg text-[11px] font-semibold border bg-slate-50 hover:bg-blue-50 hover:text-blue-600 text-slate-500 border-slate-200 hover:border-blue-300 transition-all whitespace-nowrap"
+            class="shrink-0 min-h-[44px] px-2.5 rounded-lg text-sm font-semibold border bg-slate-50 hover:bg-blue-50 hover:text-blue-600 text-blue-800 border-slate-200 hover:border-blue-300 transition-all whitespace-nowrap"
           >
             Ubah
           </button>
@@ -114,7 +116,7 @@
         <span class="material-symbols-outlined text-emerald-500 text-[18px]"
           >check_circle</span
         >
-        <p class="text-xs text-emerald-700 font-medium">
+        <p class="text-sm text-emerald-800 font-medium">
           Semua {{ totalSoal }} soal dijawab.
           <span class="sr-only"> Tombol kirim dan lihat hasil sudah aktif.</span>
         </p>
@@ -132,7 +134,7 @@
         </p>
       </div>
 
-      <p class="mb-3 text-xs text-slate-600">
+      <p class="mb-3 text-sm text-slate-600">
         Puskesmas mencatat satu skrining per NIK dalam 90 hari. Kode penerimaan
         diberikan untuk setiap pengiriman. Hubungi petugas untuk konfirmasi pencatatan.
       </p>
@@ -141,7 +143,7 @@
         <button
           @click="ubahJawaban(0)"
           :disabled="sedangMenyimpan"
-          class="flex-1 py-3.5 rounded-xl border-2 border-slate-200 hover:border-blue-300 text-sm font-semibold text-slate-600 bg-white transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+          class="px-4 py-3.5 rounded-xl border-2 border-slate-200 hover:border-blue-300 text-sm font-semibold text-slate-600 bg-white transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
         >
           &#8592; Ubah
         </button>
@@ -150,9 +152,9 @@
           :disabled="!semuaDijawab || sedangMenyimpan"
           :aria-busy="sedangMenyimpan"
           :class="[
-            'result-cta flex-1 py-3.5 rounded-xl text-sm font-bold transition-[background-color,box-shadow,transform,opacity] flex items-center justify-center gap-2',
+            'flex-1 px-2 py-3.5 rounded-xl text-sm font-bold transition-colors flex items-center justify-center gap-2',
             semuaDijawab && !sedangMenyimpan
-              ? 'result-cta--ready bg-blue-600 hover:bg-blue-700 text-white shadow-md'
+              ? 'bg-blue-700 hover:bg-blue-800 text-white shadow-md'
               : 'bg-slate-200 text-slate-400 cursor-not-allowed',
           ]"
         >
@@ -284,27 +286,6 @@ function buildScreeningKey(patient, instrumen, answers) {
 </script>
 
 <style scoped>
-@keyframes result-cta-notice {
-  0%, 100% {
-    transform: translateY(0) scale(1);
-    box-shadow: 0 4px 12px rgb(37 99 235 / 0.25);
-  }
-  50% {
-    transform: translateY(-2px) scale(1.025);
-    box-shadow: 0 10px 24px rgb(37 99 235 / 0.42);
-  }
-}
-
-.result-cta--ready {
-  animation: result-cta-notice 1.6s ease-in-out infinite;
-}
-
-.result-cta--ready:hover,
-.result-cta--ready:focus-visible {
-  animation-play-state: paused;
-  transform: translateY(-1px);
-}
-
 .spinner-small {
   width: 1rem;
   height: 1rem;
@@ -319,7 +300,6 @@ function buildScreeningKey(patient, instrumen, answers) {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .result-cta--ready,
   .spinner-small {
     animation: none;
   }
