@@ -38,6 +38,7 @@ function lanjut() {
     showToast('Centang pernyataan persetujuan terlebih dahulu.', 'warning')
     return
   }
+  store.resetSkrining()
   store.setConsent(VERSI_KEBIJAKAN)
   router.push('/identitas')
 }
@@ -48,11 +49,11 @@ function tolak() {
 </script>
 
 <template>
-  <div class="relative flex flex-col min-h-screen bg-[#F0F7FF] page-enter">
-    <header class="relative z-10 px-4 py-4 border-b border-slate-200 bg-white/80">
+  <div class="relative flex flex-col min-h-screen bg-[#f4f8fa] page-enter">
+    <header class="relative z-10 px-4 py-4 bg-[#0f4b80]">
       <div class="max-w-2xl mx-auto">
-        <p class="text-base font-bold text-slate-800">Persetujuan Penggunaan Data</p>
-        <p class="text-sm text-slate-600 mt-0.5">Langkah awal sebelum skrining</p>
+        <p class="text-lg font-bold text-white">Persetujuan penggunaan data</p>
+        <p class="text-sm text-blue-100 mt-0.5">PIJAR · Puskesmas Sekadau</p>
       </div>
     </header>
 
@@ -70,8 +71,8 @@ function tolak() {
               >privacy_tip</span
             >
             <div class="min-w-0">
-              <h1 id="judul-ringkasan" class="text-base font-bold text-slate-800">
-                Sebelum mulai, mohon dibaca
+              <h1 id="judul-ringkasan" class="text-xl font-bold text-slate-800">
+                Bagaimana data Anda digunakan?
               </h1>
               <p class="text-sm text-slate-600 mt-1 leading-relaxed">
                 Skrining ini mengumpulkan data kesehatan jiwa Anda. Menurut
@@ -87,7 +88,7 @@ function tolak() {
               :key="r"
               class="text-base text-slate-700 leading-relaxed flex gap-2"
             >
-              <span aria-hidden="true" class="text-blue-400 shrink-0">&bull;</span>
+              <span aria-hidden="true" class="text-teal-700 shrink-0">&bull;</span>
               <span>{{ r }}</span>
             </li>
           </ul>
@@ -139,7 +140,7 @@ function tolak() {
               :class="[
                 'flex-[2] min-h-[48px] rounded-xl font-bold text-sm transition-all flex items-center justify-center gap-2',
                 setuju
-                  ? 'bg-gradient-to-r from-[#0f4b80] to-[#1565c0] hover:from-[#0a355c] hover:to-[#1565c0] text-white shadow-lg shadow-blue-500/20 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700'
+                  ? 'bg-[#10538a] hover:bg-[#0a3f6b] text-white shadow-lg shadow-blue-500/20 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700'
                   : 'bg-slate-100 text-slate-600 cursor-not-allowed',
               ]"
             >

@@ -1,18 +1,8 @@
 <template>
   <div
     id="hasil-print-area"
-    class="relative flex flex-col min-h-screen bg-[#F0F7FF] page-enter gradient-mesh"
+    class="relative flex flex-col min-h-screen bg-[#f4f8fa] page-enter"
   >
-    <!-- BG Deko -->
-    <div class="fixed inset-0 z-0 pointer-events-none overflow-hidden no-print">
-      <div
-        class="absolute top-0 right-0 w-[400px] h-[400px] bg-blue-100/30 rounded-full blur-[90px]"
-      ></div>
-      <div
-        class="absolute bottom-0 left-0 w-[350px] h-[350px] bg-indigo-50/40 rounded-full blur-[80px]"
-      ></div>
-    </div>
-
     <!-- HEADER -->
     <header class="sticky top-0 z-50 bg-[#0f4b80] px-4 py-4 shadow-lg no-print">
       <div class="max-w-2xl mx-auto flex items-center gap-3">
@@ -27,12 +17,7 @@
           <h1 class="text-white font-bold text-base leading-tight">
             Hasil Skrining
           </h1>
-          <p class="text-blue-100 text-xs">Langkah 3 dari 3 — Hasil</p>
-        </div>
-        <div class="flex items-center gap-1.5">
-          <div class="w-7 h-1.5 rounded-full bg-white/40"></div>
-          <div class="w-7 h-1.5 rounded-full bg-white/40"></div>
-          <div class="w-7 h-1.5 rounded-full bg-white"></div>
+          <p class="text-blue-100 text-xs">Puskesmas Sekadau</p>
         </div>
       </div>
     </header>
@@ -40,430 +25,53 @@
     <!-- MAIN -->
     <main class="flex-1 flex flex-col items-center px-4 py-6 relative z-10">
       <div class="w-full max-w-2xl flex flex-col gap-5">
-        <!-- CARD 1: IDENTITAS -->
+        <!-- Alert Urgent + nomor bantuan nyata.
+             Sebelumnya blok ini hanya menyuruh "hubungi tenaga
+             kesehatan" tanpa satu pun nomor yang bisa dihubungi. -->
         <div
-          class="bg-white rounded-2xl border border-slate-200 shadow-md overflow-hidden"
+          v-if="hasil.urgent"
+          class="p-4 rounded-xl bg-red-50 border-2 border-red-200 flex items-start gap-3"
         >
-          <div
-            class="px-5 py-4 bg-gradient-to-r from-[#0f4b80] to-[#1e88e5] flex items-center justify-between"
+          <span
+            aria-hidden="true"
+            class="material-symbols-outlined text-red-500 text-[24px] shrink-0 mt-0.5"
+            >emergency</span
           >
-            <div>
-              <p
-                class="text-blue-100 text-[10px] font-bold uppercase tracking-widest"
-              >
-                Detail Hasil Skrining
-              </p>
-              <h2 class="text-white font-bold text-lg leading-tight">
-                {{ pasien.nama_lengkap }}
-              </h2>
-              <p class="text-blue-200 text-xs font-mono mt-0.5">
-                NIK: {{ pasien.nik }}
-              </p>
-            </div>
-            <span
-              class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-bold bg-white/10 border border-white/20 text-white"
-            >
-              <span class="material-symbols-outlined text-[14px]"
-                >calendar_today</span
-              >
-              {{ formatTanggalID(pasien.tanggal_skrining) }}
+          <div>
+            <p class="text-sm font-bold text-red-700 mb-0.5">
+              Perlu Penanganan Segera
+            </p>
+            <p class="text-sm text-red-700 leading-relaxed">
+              Harap segera hubungi tenaga kesehatan di Puskesmas Sekadau
+              atau kunjungi poli jiwa / IGD terdekat. Nomor bantuan ada di
+              bawah.
+            </p>
+          </div>
+        </div>
+
+        <!-- PANEL KRISIS — tampil saat item 10 EPDS positif (nada
+             mendesak) atau saat hasil tergolong urgent (nada anjuran). -->
+        <PanelKrisis
+          v-if="perluKrisis || hasil.urgent"
+          :nada="perluKrisis ? 'mendesak' : 'anjuran'"
+        />
+
+        <section class="rounded-2xl border border-slate-200 bg-white p-5 sm:p-7 shadow-sm">
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <p class="font-semibold text-sm text-slate-600">{{ instrumenData?.nama }}</p>
+            <span :class="['inline-flex items-center gap-2 rounded-full px-3 py-1 text-sm font-bold', riskInfo.cls]">
+              <span :class="['w-2 h-2 rounded-full', riskInfo.dot]"></span>
+              {{ riskInfo.label }}
             </span>
           </div>
-          <div class="p-5">
-            <div class="grid grid-cols-3 gap-4 mb-4">
-              <div>
-                <p
-                  class="text-[10px] font-bold text-blue-400 uppercase tracking-wide mb-0.5"
-                >
-                  Umur
-                </p>
-                <p class="text-slate-800 font-semibold text-sm">
-                  {{ pasien.usia }} Tahun
-                </p>
-              </div>
-              <div>
-                <p
-                  class="text-[10px] font-bold text-blue-400 uppercase tracking-wide mb-0.5"
-                >
-                  Kecamatan
-                </p>
-                <p class="text-slate-800 font-semibold text-sm">
-                  {{ pasien.kecamatan }}
-                </p>
-              </div>
-              <div>
-                <p
-                  class="text-[10px] font-bold text-blue-400 uppercase tracking-wide mb-0.5"
-                >
-                  Desa
-                </p>
-                <p class="text-slate-800 font-semibold text-sm">
-                  {{ pasien.desa }}
-                </p>
-              </div>
-            </div>
-            <div
-              class="pt-3 border-t border-slate-100 grid grid-cols-2 gap-4 mb-3"
-            >
-              <div>
-                <p
-                  class="text-[10px] font-bold text-blue-400 uppercase tracking-wide mb-0.5"
-                >
-                  Tempat Skrining
-                </p>
-                <p
-                  class="text-slate-700 text-sm font-semibold flex items-center gap-1.5"
-                >
-                  <span
-                    class="material-symbols-outlined text-blue-400 text-[14px]"
-                    >location_on</span
-                  >
-                  {{ pasien.tempat_skrining || "Puskesmas Sekadau" }}
-                </p>
-              </div>
-              <div>
-                <p
-                  class="text-[10px] font-bold text-blue-400 uppercase tracking-wide mb-0.5"
-                >
-                  Instrumen
-                </p>
-                <p
-                  class="text-slate-700 text-sm font-semibold flex items-center gap-1.5"
-                >
-                  <span
-                    class="material-symbols-outlined text-blue-400 text-[14px]"
-                    >assignment</span
-                  >
-                  {{ instrumenData?.nama }}
-                </p>
-              </div>
-            </div>
-            <div class="pt-3 border-t border-slate-100">
-              <p
-                class="text-[10px] font-bold text-blue-400 uppercase tracking-wide mb-0.5"
-              >
-                Alamat Lengkap
-              </p>
-              <p class="text-slate-700 text-sm font-medium">
-                {{ pasien.alamat }}
-              </p>
-            </div>
-          </div>
-        </div>
+          <h2 class="mt-4 text-2xl font-bold text-[#113858]">{{ hasil.badge }}</h2>
+          <p class="my-3 text-base text-slate-700 leading-relaxed">{{ hasil.kesimpulan_klinis }}</p>
+          <p class="text-sm text-slate-600">Hasil ini merupakan skrining awal. Diagnosis memerlukan pemeriksaan oleh tenaga kesehatan.</p>
+        </section>
 
-        <!-- CARD 2: SKOR -->
+        <!-- Rekomendasi -->
         <div
-          class="bg-white rounded-2xl border border-slate-200 shadow-md overflow-hidden"
-        >
-          <div
-            class="px-5 py-4 bg-gradient-to-r from-slate-50 to-white border-b border-slate-100 flex items-center gap-2"
-          >
-            <span class="material-symbols-outlined text-blue-500 text-[18px]"
-              >assignment</span
-            >
-            <h3
-              class="text-xs font-bold text-slate-600 uppercase tracking-widest"
-            >
-              Hasil Skor {{ instrumenData?.nama }}
-            </h3>
-          </div>
-          <div class="p-5 flex flex-col gap-4">
-            <!-- Total Skor + Badge -->
-            <div
-              class="flex items-center justify-between p-4 rounded-xl bg-slate-50 border border-slate-200"
-            >
-              <div>
-                <p class="text-xs text-slate-500 font-medium mb-1">
-                  Total Skor
-                </p>
-                <span class="text-5xl font-black text-slate-800">{{
-                  hasil.skor_total
-                }}</span>
-              </div>
-              <div class="text-right flex flex-col items-end gap-1.5">
-                <span
-                  :class="[
-                    'inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-sm font-bold border',
-                    hasil.badge_cls,
-                  ]"
-                >
-                  <span class="material-symbols-outlined text-[16px]">{{
-                    hasil.icon
-                  }}</span>
-                  {{ hasil.badge }}
-                </span>
-                <span
-                  :class="[
-                    'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold border',
-                    riskInfo.cls,
-                  ]"
-                >
-                  <span
-                    :class="['w-1.5 h-1.5 rounded-full', riskInfo.dot]"
-                  ></span>
-                  {{ hasil.risk_level }}
-                </span>
-              </div>
-            </div>
-
-            <!-- Skor Detail MMYS -->
-            <template v-if="isMMYS">
-              <div class="grid grid-cols-2 gap-3">
-                <div class="p-4 rounded-xl bg-sky-50 border border-sky-100">
-                  <p
-                    class="text-xs font-bold text-sky-500 uppercase tracking-wide mb-2"
-                  >
-                    Skala A — Kecemasan
-                  </p>
-                  <div class="flex items-center justify-between mb-2">
-                    <span class="text-2xl font-black text-sky-700"
-                      >{{ hasil.skor_detail.skor_A
-                      }}<span class="text-sm font-normal text-sky-400">
-                        / 3</span
-                      ></span
-                    >
-                    <span
-                      :class="[
-                        'px-2 py-0.5 rounded-full text-[10px] font-bold border',
-                        hasilCls(hasil.skor_detail.hasil_A),
-                      ]"
-                      >{{ hasilLabel(hasil.skor_detail.hasil_A) }}</span
-                    >
-                  </div>
-                  <div
-                    class="w-full bg-sky-100 h-2 rounded-full overflow-hidden"
-                  >
-                    <div
-                      :class="[
-                        'h-full rounded-full transition-all duration-700',
-                        barColor(hasil.skor_detail.hasil_A),
-                      ]"
-                      :style="{
-                        width: (hasil.skor_detail.skor_A / 3) * 100 + '%',
-                      }"
-                    ></div>
-                  </div>
-                </div>
-                <div
-                  class="p-4 rounded-xl bg-violet-50 border border-violet-100"
-                >
-                  <p
-                    class="text-xs font-bold text-violet-500 uppercase tracking-wide mb-2"
-                  >
-                    Skala B — Depresi
-                  </p>
-                  <div class="flex items-center justify-between mb-2">
-                    <span class="text-2xl font-black text-violet-700"
-                      >{{ hasil.skor_detail.skor_B
-                      }}<span class="text-sm font-normal text-violet-400">
-                        / 3</span
-                      ></span
-                    >
-                    <span
-                      :class="[
-                        'px-2 py-0.5 rounded-full text-[10px] font-bold border',
-                        hasilCls(hasil.skor_detail.hasil_B),
-                      ]"
-                      >{{ hasilLabel(hasil.skor_detail.hasil_B) }}</span
-                    >
-                  </div>
-                  <div
-                    class="w-full bg-violet-100 h-2 rounded-full overflow-hidden"
-                  >
-                    <div
-                      :class="[
-                        'h-full rounded-full transition-all duration-700',
-                        barColor(hasil.skor_detail.hasil_B),
-                      ]"
-                      :style="{
-                        width: (hasil.skor_detail.skor_B / 3) * 100 + '%',
-                      }"
-                    ></div>
-                  </div>
-                </div>
-              </div>
-            </template>
-
-            <!-- Skor Detail PHQ-4 -->
-            <template v-if="isPHQ4">
-              <div class="grid grid-cols-2 gap-3">
-                <div
-                  class="p-4 rounded-xl bg-orange-50 border border-orange-100"
-                >
-                  <p
-                    class="text-xs font-bold text-orange-500 uppercase tracking-wide mb-2"
-                  >
-                    PHQ-2 — Depresi
-                  </p>
-                  <div class="flex items-center justify-between mb-2">
-                    <span class="text-2xl font-black text-orange-700"
-                      >{{ hasil.skor_detail.skor_phq2
-                      }}<span class="text-sm font-normal text-orange-400">
-                        / 6</span
-                      ></span
-                    >
-                    <span
-                      :class="[
-                        'px-2 py-0.5 rounded-full text-[10px] font-bold border',
-                        phqCls(hasil.skor_detail.hasil_phq2),
-                      ]"
-                      >{{ phqLabel(hasil.skor_detail.hasil_phq2) }}</span
-                    >
-                  </div>
-                  <div
-                    class="w-full bg-orange-100 h-2 rounded-full overflow-hidden"
-                  >
-                    <div
-                      :class="[
-                        'h-full rounded-full transition-all duration-700',
-                        hasil.skor_detail.hasil_phq2 === 'GEJALA'
-                          ? 'bg-red-400'
-                          : 'bg-emerald-400',
-                      ]"
-                      :style="{
-                        width: (hasil.skor_detail.skor_phq2 / 6) * 100 + '%',
-                      }"
-                    ></div>
-                  </div>
-                </div>
-                <div class="p-4 rounded-xl bg-amber-50 border border-amber-100">
-                  <p
-                    class="text-xs font-bold text-amber-500 uppercase tracking-wide mb-2"
-                  >
-                    GAD-2 — Kecemasan
-                  </p>
-                  <div class="flex items-center justify-between mb-2">
-                    <span class="text-2xl font-black text-amber-700"
-                      >{{ hasil.skor_detail.skor_gad2
-                      }}<span class="text-sm font-normal text-amber-400">
-                        / 6</span
-                      ></span
-                    >
-                    <span
-                      :class="[
-                        'px-2 py-0.5 rounded-full text-[10px] font-bold border',
-                        phqCls(hasil.skor_detail.hasil_gad2),
-                      ]"
-                      >{{ phqLabel(hasil.skor_detail.hasil_gad2) }}</span
-                    >
-                  </div>
-                  <div
-                    class="w-full bg-amber-100 h-2 rounded-full overflow-hidden"
-                  >
-                    <div
-                      :class="[
-                        'h-full rounded-full transition-all duration-700',
-                        hasil.skor_detail.hasil_gad2 === 'GEJALA'
-                          ? 'bg-red-400'
-                          : 'bg-emerald-400',
-                      ]"
-                      :style="{
-                        width: (hasil.skor_detail.skor_gad2 / 6) * 100 + '%',
-                      }"
-                    ></div>
-                  </div>
-                </div>
-              </div>
-            </template>
-
-            <!-- Skor Detail EPDS -->
-            <template v-if="isEPDS">
-              <div class="p-4 rounded-xl bg-slate-50 border border-slate-100">
-                <div class="flex items-center justify-between mb-3">
-                  <p
-                    class="text-xs font-bold text-slate-500 uppercase tracking-wide"
-                  >
-                    Skor Total EPDS
-                  </p>
-                  <span class="text-3xl font-black text-slate-800"
-                    >{{ hasil.skor_total
-                    }}<span class="text-base font-normal text-slate-400">
-                      / 30</span
-                    ></span
-                  >
-                </div>
-                <div
-                  class="w-full bg-slate-200 h-3 rounded-full overflow-hidden"
-                >
-                  <div
-                    :class="[
-                      'h-full rounded-full transition-all duration-700',
-                      epdsBarColor,
-                    ]"
-                    :style="{ width: (hasil.skor_total / 30) * 100 + '%' }"
-                  ></div>
-                </div>
-                <div
-                  class="flex justify-between text-[10px] text-slate-400 mt-1 font-medium"
-                >
-                  <span>0 — Tidak ada gejala</span>
-                  <span>≥13 — Terindikasi depresi</span>
-                </div>
-                <div
-                  v-if="hasil.flag_e10"
-                  class="mt-3 p-3 rounded-lg bg-rose-50 border border-rose-200 flex items-start gap-2"
-                >
-                  <span
-                    class="material-symbols-outlined text-rose-400 text-[18px] shrink-0"
-                    >warning</span
-                  >
-                  <p class="text-sm text-rose-800 font-medium leading-relaxed">
-                    ⚠️ Jawaban "Ya, agak sering" pada pertanyaan No.10 menunjukkan kemungkinan
-                    risiko mencelakai diri sendiri — diperlukan tindak lanjut
-                    segera. Rujuk ke FKTL jika ada indikasi membahayakan diri.
-                  </p>
-                </div>
-              </div>
-            </template>
-
-            <!-- Kesimpulan -->
-            <div class="p-4 rounded-xl bg-blue-50 border border-blue-100">
-              <p
-                class="text-[10px] font-bold text-blue-400 uppercase tracking-wide mb-1.5"
-              >
-                Kesimpulan Klinis
-              </p>
-              <p class="text-sm text-slate-700 leading-relaxed">
-                {{ hasil.kesimpulan_klinis }}
-              </p>
-            </div>
-
-            <!-- Alert Urgent + nomor bantuan nyata.
-                 Sebelumnya blok ini hanya menyuruh "hubungi tenaga
-                 kesehatan" tanpa satu pun nomor yang bisa dihubungi. -->
-            <div
-              v-if="hasil.urgent"
-              class="p-4 rounded-xl bg-red-50 border-2 border-red-200 flex items-start gap-3"
-            >
-              <span
-                aria-hidden="true"
-                class="material-symbols-outlined text-red-500 text-[24px] shrink-0 mt-0.5"
-                >emergency</span
-              >
-              <div>
-                <p class="text-sm font-bold text-red-700 mb-0.5">
-                  Perlu Penanganan Segera
-                </p>
-                <p class="text-sm text-red-700 leading-relaxed">
-                  Harap segera hubungi tenaga kesehatan di Puskesmas Sekadau
-                  atau kunjungi poli jiwa / IGD terdekat. Nomor bantuan ada di
-                  bawah.
-                </p>
-              </div>
-            </div>
-
-            <!-- PANEL KRISIS — tampil saat item 10 EPDS positif (nada
-                 mendesak) atau saat hasil tergolong urgent (nada anjuran). -->
-            <PanelKrisis
-              v-if="perluKrisis || hasil.urgent"
-              :nada="perluKrisis ? 'mendesak' : 'anjuran'"
-            />
-          </div>
-        </div>
-
-        <!-- CARD 3: REKOMENDASI -->
-        <div
-          class="bg-white rounded-2xl border border-slate-200 shadow-md overflow-hidden"
+          class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden"
         >
           <div
             class="px-5 py-4 bg-gradient-to-r from-slate-50 to-white border-b border-slate-100 flex items-center gap-2"
@@ -472,9 +80,9 @@
               >recommend</span
             >
             <h3
-              class="text-xs font-bold text-slate-600 uppercase tracking-widest"
+              class="text-lg font-bold text-slate-800"
             >
-              Rekomendasi Tindak Lanjut
+              Langkah selanjutnya
             </h3>
           </div>
           <div class="p-5">
@@ -482,16 +90,16 @@
               <div
                 v-for="(r, i) in hasil.rekomendasi_list"
                 :key="i"
-                class="flex gap-3 p-3.5 rounded-xl bg-white border border-slate-100 shadow-sm"
+                class="flex gap-3 py-2"
               >
                 <div
                   class="w-7 h-7 rounded-full bg-blue-50 flex items-center justify-center shrink-0 mt-0.5"
                 >
-                  <span class="text-blue-500 font-bold text-xs">{{
+                  <span class="text-blue-800 font-bold text-sm">{{
                     i + 1
                   }}</span>
                 </div>
-                <p class="text-sm text-slate-600 leading-relaxed font-medium">
+                <p class="text-base text-slate-700 leading-relaxed">
                   {{ r }}
                 </p>
               </div>
@@ -499,10 +107,10 @@
           </div>
         </div>
 
-        <!-- CARD 4: PELAKSANA -->
+        <!-- Pelaksana -->
         <div
           v-if="hasil.pelaksana_list && hasil.pelaksana_list.length"
-          class="bg-white rounded-2xl border border-slate-200 shadow-md overflow-hidden"
+          class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden"
         >
           <div
             class="px-5 py-4 bg-gradient-to-r from-slate-50 to-white border-b border-slate-100 flex items-center gap-2"
@@ -511,9 +119,9 @@
               >person</span
             >
             <h3
-              class="text-xs font-bold text-slate-600 uppercase tracking-widest"
+              class="text-lg font-bold text-slate-800"
             >
-              Pelaksana Tindak Lanjut
+              Petugas yang dapat membantu
             </h3>
           </div>
           <div class="p-5">
@@ -534,7 +142,7 @@
         </div>
 
         <!-- STATUS SIMPAN -->
-        <div v-if="saveStatus" :class="saveStatus.cls">
+        <div v-if="saveStatus" role="status" :class="saveStatus.cls">
           <div v-if="saveStatus.loading" class="spinner"></div>
           <span v-else class="material-symbols-outlined text-[18px]">{{
             saveStatus.icon
@@ -549,6 +157,360 @@
             Kirim Ulang
           </button>
         </div>
+
+        <section class="bg-white border border-slate-200 rounded-2xl overflow-hidden">
+          <button
+            class="no-print flex items-center justify-between w-full p-5 text-left font-bold text-[#10538a]"
+            :aria-expanded="bukaSkor"
+            aria-controls="bukaSkor"
+            @click="bukaSkor = !bukaSkor"
+          >
+            Rincian skor
+            <span class="material-symbols-outlined" aria-hidden="true">
+              {{ bukaSkor ? 'expand_less' : 'expand_more' }}
+            </span>
+          </button>
+          <div id="bukaSkor" :class="{ 'lipat-hasil': !bukaSkor }">
+            <div class="px-5 pb-5 print:pt-5 flex flex-col gap-4">
+              <p class="font-bold text-lg text-slate-800">Total skor {{ instrumenData?.nama }} &middot; {{ hasil.skor_total }}</p>
+              <!-- Skor Detail MMYS -->
+              <template v-if="isMMYS">
+                <div class="grid sm:grid-cols-2 gap-3">
+                  <div class="p-4 rounded-xl bg-sky-50 border border-sky-100">
+                    <p
+                      class="text-xs font-bold text-sky-500 uppercase tracking-wide mb-2"
+                    >
+                      Skala A — Kecemasan
+                    </p>
+                    <div class="flex items-center justify-between mb-2">
+                      <span class="text-2xl font-black text-sky-700"
+                        >{{ hasil.skor_detail.skor_A
+                        }}<span class="text-sm font-normal text-sky-400">
+                          / 3</span
+                        ></span
+                      >
+                      <span
+                        :class="[
+                          'px-2 py-0.5 rounded-full text-[10px] font-bold border',
+                          hasilCls(hasil.skor_detail.hasil_A),
+                        ]"
+                        >{{ hasilLabel(hasil.skor_detail.hasil_A) }}</span
+                      >
+                    </div>
+                    <div
+                      class="w-full bg-sky-100 h-2 rounded-full overflow-hidden"
+                    >
+                      <div
+                        :class="[
+                          'h-full rounded-full transition-all duration-700',
+                          barColor(hasil.skor_detail.hasil_A),
+                        ]"
+                        :style="{
+                          width: (hasil.skor_detail.skor_A / 3) * 100 + '%',
+                        }"
+                      ></div>
+                    </div>
+                  </div>
+                  <div
+                    class="p-4 rounded-xl bg-violet-50 border border-violet-100"
+                  >
+                    <p
+                      class="text-xs font-bold text-violet-500 uppercase tracking-wide mb-2"
+                    >
+                      Skala B — Depresi
+                    </p>
+                    <div class="flex items-center justify-between mb-2">
+                      <span class="text-2xl font-black text-violet-700"
+                        >{{ hasil.skor_detail.skor_B
+                        }}<span class="text-sm font-normal text-violet-400">
+                          / 3</span
+                        ></span
+                      >
+                      <span
+                        :class="[
+                          'px-2 py-0.5 rounded-full text-[10px] font-bold border',
+                          hasilCls(hasil.skor_detail.hasil_B),
+                        ]"
+                        >{{ hasilLabel(hasil.skor_detail.hasil_B) }}</span
+                      >
+                    </div>
+                    <div
+                      class="w-full bg-violet-100 h-2 rounded-full overflow-hidden"
+                    >
+                      <div
+                        :class="[
+                          'h-full rounded-full transition-all duration-700',
+                          barColor(hasil.skor_detail.hasil_B),
+                        ]"
+                        :style="{
+                          width: (hasil.skor_detail.skor_B / 3) * 100 + '%',
+                        }"
+                      ></div>
+                    </div>
+                  </div>
+                </div>
+              </template>
+
+              <!-- Skor Detail PHQ-4 -->
+              <template v-if="isPHQ4">
+                <div class="grid sm:grid-cols-2 gap-3">
+                  <div
+                    class="p-4 rounded-xl bg-orange-50 border border-orange-100"
+                  >
+                    <p
+                      class="text-xs font-bold text-orange-500 uppercase tracking-wide mb-2"
+                    >
+                      PHQ-2 — Depresi
+                    </p>
+                    <div class="flex items-center justify-between mb-2">
+                      <span class="text-2xl font-black text-orange-700"
+                        >{{ hasil.skor_detail.skor_phq2
+                        }}<span class="text-sm font-normal text-orange-400">
+                          / 6</span
+                        ></span
+                      >
+                      <span
+                        :class="[
+                          'px-2 py-0.5 rounded-full text-[10px] font-bold border',
+                          phqCls(hasil.skor_detail.hasil_phq2),
+                        ]"
+                        >{{ phqLabel(hasil.skor_detail.hasil_phq2) }}</span
+                      >
+                    </div>
+                    <div
+                      class="w-full bg-orange-100 h-2 rounded-full overflow-hidden"
+                    >
+                      <div
+                        :class="[
+                          'h-full rounded-full transition-all duration-700',
+                          hasil.skor_detail.hasil_phq2 === 'GEJALA'
+                            ? 'bg-red-400'
+                            : 'bg-emerald-400',
+                        ]"
+                        :style="{
+                          width: (hasil.skor_detail.skor_phq2 / 6) * 100 + '%',
+                        }"
+                      ></div>
+                    </div>
+                  </div>
+                  <div class="p-4 rounded-xl bg-amber-50 border border-amber-100">
+                    <p
+                      class="text-xs font-bold text-amber-500 uppercase tracking-wide mb-2"
+                    >
+                      GAD-2 — Kecemasan
+                    </p>
+                    <div class="flex items-center justify-between mb-2">
+                      <span class="text-2xl font-black text-amber-700"
+                        >{{ hasil.skor_detail.skor_gad2
+                        }}<span class="text-sm font-normal text-amber-400">
+                          / 6</span
+                        ></span
+                      >
+                      <span
+                        :class="[
+                          'px-2 py-0.5 rounded-full text-[10px] font-bold border',
+                          phqCls(hasil.skor_detail.hasil_gad2),
+                        ]"
+                        >{{ phqLabel(hasil.skor_detail.hasil_gad2) }}</span
+                      >
+                    </div>
+                    <div
+                      class="w-full bg-amber-100 h-2 rounded-full overflow-hidden"
+                    >
+                      <div
+                        :class="[
+                          'h-full rounded-full transition-all duration-700',
+                          hasil.skor_detail.hasil_gad2 === 'GEJALA'
+                            ? 'bg-red-400'
+                            : 'bg-emerald-400',
+                        ]"
+                        :style="{
+                          width: (hasil.skor_detail.skor_gad2 / 6) * 100 + '%',
+                        }"
+                      ></div>
+                    </div>
+                  </div>
+                </div>
+              </template>
+
+              <!-- Skor Detail EPDS -->
+              <template v-if="isEPDS">
+                <div class="p-4 rounded-xl bg-slate-50 border border-slate-100">
+                  <div class="flex items-center justify-between mb-3">
+                    <p
+                      class="text-xs font-bold text-slate-500 uppercase tracking-wide"
+                    >
+                      Skor Total EPDS
+                    </p>
+                    <span class="text-3xl font-black text-slate-800"
+                      >{{ hasil.skor_total
+                      }}<span class="text-base font-normal text-slate-400">
+                        / 30</span
+                      ></span
+                    >
+                  </div>
+                  <div
+                    class="w-full bg-slate-200 h-3 rounded-full overflow-hidden"
+                  >
+                    <div
+                      :class="[
+                        'h-full rounded-full transition-all duration-700',
+                        epdsBarColor,
+                      ]"
+                      :style="{ width: (hasil.skor_total / 30) * 100 + '%' }"
+                    ></div>
+                  </div>
+                  <div
+                    class="flex justify-between text-[10px] text-slate-400 mt-1 font-medium"
+                  >
+                    <span>0 — Tidak ada gejala</span>
+                    <span>≥13 — Terindikasi depresi</span>
+                  </div>
+                  <div
+                    v-if="hasil.flag_e10"
+                    class="mt-3 p-3 rounded-lg bg-rose-50 border border-rose-200 flex items-start gap-2"
+                  >
+                    <span
+                      class="material-symbols-outlined text-rose-400 text-[18px] shrink-0"
+                      >warning</span
+                    >
+                    <p class="text-sm text-rose-800 font-medium leading-relaxed">
+                      ⚠️ Jawaban "Ya, agak sering" pada pertanyaan No.10 menunjukkan kemungkinan
+                      risiko mencelakai diri sendiri — diperlukan tindak lanjut
+                      segera. Rujuk ke FKTL jika ada indikasi membahayakan diri.
+                    </p>
+                  </div>
+                </div>
+              </template>
+
+            </div>
+          </div>
+        </section>
+
+        <section class="identitas-hasil bg-white border border-slate-200 rounded-2xl overflow-hidden">
+          <button
+            class="no-print flex items-center justify-between w-full p-5 text-left font-bold text-[#10538a]"
+            :aria-expanded="bukaData"
+            aria-controls="bukaData"
+            @click="bukaData = !bukaData"
+          >
+            Identitas peserta
+            <span class="material-symbols-outlined" aria-hidden="true">
+              {{ bukaData ? 'expand_less' : 'expand_more' }}
+            </span>
+          </button>
+          <div id="bukaData" :class="{ 'lipat-hasil': !bukaData }">
+            <div
+              class="bg-white overflow-hidden [overflow-wrap:anywhere]"
+            >
+              <div
+                class="px-5 py-4 bg-gradient-to-r from-[#0f4b80] to-[#1565c0] flex flex-wrap gap-2 items-center justify-between"
+              >
+                <div>
+                  <p
+                    class="text-blue-100 text-[10px] font-bold uppercase tracking-widest"
+                  >
+                    Detail Hasil Skrining
+                  </p>
+                  <h2 class="text-white font-bold text-lg leading-tight">
+                    {{ pasien.nama_lengkap }}
+                  </h2>
+                  <p class="text-blue-200 text-xs font-mono mt-0.5">
+                    NIK: {{ pasien.nik }}
+                  </p>
+                </div>
+                <span
+                  class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-bold bg-white/10 border border-white/20 text-white"
+                >
+                  <span class="material-symbols-outlined text-[14px]"
+                    >calendar_today</span
+                  >
+                  {{ formatTanggalID(pasien.tanggal_skrining) }}
+                </span>
+              </div>
+              <div class="p-5">
+                <div class="grid grid-cols-2 sm:grid-cols-3 gap-4 mb-4">
+                  <div>
+                    <p
+                      class="text-xs font-bold text-slate-600 uppercase tracking-wide mb-0.5"
+                    >
+                      Umur
+                    </p>
+                    <p class="text-slate-800 font-semibold text-sm">
+                      {{ pasien.usia }} Tahun
+                    </p>
+                  </div>
+                  <div>
+                    <p
+                      class="text-xs font-bold text-slate-600 uppercase tracking-wide mb-0.5"
+                    >
+                      Kecamatan
+                    </p>
+                    <p class="text-slate-800 font-semibold text-sm">
+                      {{ pasien.kecamatan }}
+                    </p>
+                  </div>
+                  <div>
+                    <p
+                      class="text-xs font-bold text-slate-600 uppercase tracking-wide mb-0.5"
+                    >
+                      Desa
+                    </p>
+                    <p class="text-slate-800 font-semibold text-sm">
+                      {{ pasien.desa }}
+                    </p>
+                  </div>
+                </div>
+                <div
+                  class="pt-3 border-t border-slate-100 grid grid-cols-2 gap-4 mb-3"
+                >
+                  <div>
+                    <p
+                      class="text-xs font-bold text-slate-600 uppercase tracking-wide mb-0.5"
+                    >
+                      Tempat Skrining
+                    </p>
+                    <p
+                      class="text-slate-700 text-sm font-semibold flex items-center gap-1.5"
+                    >
+                      <span
+                        class="material-symbols-outlined text-blue-400 text-[14px]"
+                        >location_on</span
+                      >
+                      {{ pasien.tempat_skrining || "Puskesmas Sekadau" }}
+                    </p>
+                  </div>
+                  <div>
+                    <p
+                      class="text-xs font-bold text-slate-600 uppercase tracking-wide mb-0.5"
+                    >
+                      Instrumen
+                    </p>
+                    <p
+                      class="text-slate-700 text-sm font-semibold flex items-center gap-1.5"
+                    >
+                      <span
+                        class="material-symbols-outlined text-blue-400 text-[14px]"
+                        >assignment</span
+                      >
+                      {{ instrumenData?.nama }}
+                    </p>
+                  </div>
+                </div>
+                <div class="pt-3 border-t border-slate-100">
+                  <p
+                    class="text-xs font-bold text-slate-600 uppercase tracking-wide mb-0.5"
+                  >
+                    Alamat Lengkap
+                  </p>
+                  <p class="text-slate-700 text-sm font-medium">
+                    {{ pasien.alamat }}
+                  </p>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
 
         <!-- TOMBOL AKSI -->
         <div class="flex flex-col sm:flex-row gap-3 no-print">
@@ -582,7 +544,7 @@
               'flex-[2] py-3 rounded-xl text-white font-bold text-sm shadow-lg shadow-blue-500/20 transition-all flex items-center justify-center gap-2',
               newScreeningLocked
                 ? 'bg-slate-300 cursor-not-allowed opacity-60'
-                : 'bg-gradient-to-r from-[#0f4b80] to-[#1e88e5] hover:from-[#0a355c] hover:to-[#1565c0]',
+                : 'bg-gradient-to-r from-[#0f4b80] to-[#1565c0] hover:from-[#0a355c] hover:to-[#1565c0]',
             ]"
           >
             <span class="material-symbols-outlined text-[18px]"
@@ -621,6 +583,8 @@ const store = useSkriningStore();
 const { showToast } = useToast();
 
 const saveStatus = ref(null);
+const bukaData = ref(false);
+const bukaSkor = ref(false);
 
 function buildScreeningKey(patient, instrumen, answers) {
   return [
@@ -705,19 +669,22 @@ const perluKrisis = computed(() => {
 const riskInfo = computed(() => {
   const map = {
     "Low Risk": {
+      label: "Risiko rendah",
       cls: "bg-emerald-50 text-emerald-700 border-emerald-300",
       dot: "bg-emerald-500",
     },
     "Moderate Risk": {
+      label: "Risiko sedang",
       cls: "bg-amber-50 text-amber-700 border-amber-300",
       dot: "bg-amber-500",
     },
     "High Risk": {
+      label: "Risiko tinggi",
       cls: "bg-red-50 text-red-700 border-red-300",
       dot: "bg-red-500",
     },
   };
-  return map[hasil.value.risk_level] || map["Low Risk"];
+  return map[hasil.value.risk_level] || { label: hasil.value.risk_level };
 });
 
 const epdsBarColor = computed(() => {
@@ -816,7 +783,13 @@ function skriningBaru() {
 </script>
 
 <style>
+@media screen {
+  #hasil-print-area .lipat-hasil { display: none; }
+}
 @media print {
+  #hasil-print-area #bukaData { break-inside: avoid; }
+  #hasil-print-area .identitas-hasil { order: -1; }
+
   @page {
     margin: 1cm;
     size: A4 portrait;

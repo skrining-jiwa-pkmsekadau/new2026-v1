@@ -1,15 +1,5 @@
 <template>
-  <div class="relative flex flex-col min-h-screen bg-[#F0F7FF] page-enter gradient-mesh">
-    <!-- BG Dekorasi -->
-    <div class="fixed inset-0 z-0 pointer-events-none overflow-hidden">
-      <div
-        class="absolute top-0 right-0 w-[400px] h-[400px] bg-blue-100/30 rounded-full blur-[90px]"
-      ></div>
-      <div
-        class="absolute bottom-0 left-0 w-[350px] h-[350px] bg-indigo-50/40 rounded-full blur-[80px]"
-      ></div>
-    </div>
-
+  <div class="relative flex flex-col min-h-screen bg-[#f4f8fa] page-enter">
     <!-- HEADER -->
     <header class="sticky top-0 z-50 bg-[#0f4b80] px-4 shadow-lg">
       <div class="max-w-2xl mx-auto">
@@ -31,7 +21,7 @@
             </p>
             <h1 class="text-white font-bold text-sm leading-tight">
               Pertanyaan {{ store.currentQuestion + 1 }}
-              <span class="text-blue-300 font-normal"
+              <span class="text-blue-100 font-normal"
                 >dari {{ totalSoal }}</span
               >
             </h1>
@@ -41,7 +31,8 @@
           </div>
         </div>
         <div class="pb-3">
-          <div class="w-full bg-white/20 rounded-full h-2 overflow-hidden">
+          <div role="progressbar" aria-label="Jawaban terisi" :aria-valuenow="progressPct"
+               class="w-full bg-white/20 rounded-full h-2 overflow-hidden">
             <div
               class="bg-white h-full rounded-full transition-all duration-500 ease-out"
               :style="{ width: progressPct + '%' }"
@@ -125,7 +116,7 @@
             <fieldset class="border-0 p-0 m-0">
               <legend
                 ref="pertanyaan" tabindex="-1"
-                class="text-slate-800 font-semibold text-lg leading-snug mb-1"
+                class="text-slate-800 font-semibold text-lg sm:text-xl leading-snug mb-1"
               >
                 {{ soalNow?.teks }}
               </legend>
@@ -290,7 +281,7 @@
         <PanelKrisis v-if="tampilkanKrisis" nada="mendesak" />
 
         <!-- NAVIGASI -->
-        <div class="flex gap-3 items-stretch">
+        <div class="flex gap-2 items-stretch">
           <button
             v-if="store.currentQuestion > 0"
             @click="prevSoal"
@@ -301,7 +292,7 @@
             >
             Sebelumnya
           </button>
-          <div v-else class="flex-1"></div>
+
 
           <button
             :disabled="!answered"
@@ -309,8 +300,8 @@
             :class="[
               'flex-1 px-1 py-3 rounded-xl font-bold text-sm transition-all flex items-center justify-center gap-2 group',
               answered
-                ? 'bg-gradient-to-r from-[#0f4b80] to-[#1565c0] hover:from-[#0a355c] hover:to-[#1565c0] text-white shadow-lg shadow-blue-500/20'
-                : 'bg-slate-100 text-slate-600 cursor-not-allowed pointer-events-none',
+                ? 'bg-[#10538a] hover:bg-[#0a3f6b] text-white shadow-lg shadow-blue-500/20'
+                : 'bg-slate-200 text-slate-600 cursor-not-allowed pointer-events-none',
             ]"
           >
             <span>{{ isLast ? "Periksa Jawaban" : "Selanjutnya" }}</span>
@@ -322,21 +313,6 @@
           </button>
         </div>
 
-        <!-- Dot Indicator -->
-        <div class="flex items-center justify-center gap-1.5 flex-wrap py-2">
-          <div
-            v-for="(_, i) in soalList"
-            :key="i"
-            :class="[
-              'transition-all duration-300 rounded-full',
-              i < store.currentQuestion
-                ? 'w-3 h-3 bg-[#0f4b80]'
-                : i === store.currentQuestion
-                  ? 'w-4 h-4 bg-blue-400 ring-2 ring-blue-200'
-                  : 'w-3 h-3 bg-slate-200',
-            ]"
-          ></div>
-        </div>
       </div>
     </main>
 
@@ -421,7 +397,7 @@ const answered = computed(
 // totalSoal masih 0 dan pembagian menghasilkan NaN yang bocor ke
 // atribut style sebagai "width: NaN%".
 const progressPct = computed(() =>
-  Math.round((store.currentQuestion / (totalSoal.value || 1)) * 100),
+  Math.round((store.answers.filter(Boolean).length / (totalSoal.value || 1)) * 100),
 );
 
 /**
@@ -492,14 +468,6 @@ function pilihJawaban(value, optionIndex) {
     value,
     optionIndex,
   });
-
-  // MMYS: auto-lanjut setelah 400ms
-  if (["MMYS_ANAK", "MMYS_REMAJA"].includes(store.instrumen)) {
-    setTimeout(() => {
-      if (isLast.value) submitKuesioner();
-      else nextSoal();
-    }, 400);
-  }
 }
 
 function nextSoal() {
@@ -509,13 +477,13 @@ function nextSoal() {
   }
   if (store.currentQuestion < totalSoal.value - 1) {
     store.nextQuestion();
-    window.scrollTo({ top: 0, behavior: "smooth" });
+    window.scrollTo({ top: 0 });
   }
 }
 
 function prevSoal() {
   store.prevQuestion();
-  window.scrollTo({ top: 0, behavior: "smooth" });
+  window.scrollTo({ top: 0 });
 }
 
 function handleBack() {
@@ -529,7 +497,7 @@ function handleBack() {
     ) {
       store.answers = [];
       store.currentQuestion = 0;
-      router.push("/identitas");
+      router.push({ path: "/identitas", state: { editIdentitas: true } });
     }
   }
 }
@@ -541,7 +509,7 @@ function submitKuesioner() {
   if (belum !== -1) {
     showToast(`Soal nomor ${belum + 1} belum dijawab.`, "warning");
     store.goToQuestion(belum);
-    window.scrollTo({ top: 0, behavior: "smooth" });
+    window.scrollTo({ top: 0 });
     return;
   }
   router.push("/review");

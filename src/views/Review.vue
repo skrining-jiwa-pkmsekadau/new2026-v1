@@ -1,8 +1,8 @@
 <template>
   <div
-    class="min-h-screen bg-gradient-to-br from-slate-50 to-blue-50 px-4 py-8"
+    class="min-h-screen bg-[#f4f8fa] px-4 py-8"
   >
-    <div class="max-w-lg mx-auto">
+    <div class="max-w-2xl mx-auto">
       <!-- Header -->
       <div class="flex items-center gap-3 mb-6">
         <button
@@ -139,7 +139,7 @@
         diberikan untuk setiap pengiriman. Hubungi petugas untuk konfirmasi pencatatan.
       </p>
       <!-- Tombol Aksi -->
-      <div class="flex gap-3">
+      <div class="sticky bottom-0 flex gap-3 py-3 bg-[#f4f8fa]">
         <button
           @click="ubahJawaban(0)"
           :disabled="sedangMenyimpan"
@@ -154,7 +154,7 @@
           :class="[
             'flex-1 px-2 py-3.5 rounded-xl text-sm font-bold transition-colors flex items-center justify-center gap-2',
             semuaDijawab && !sedangMenyimpan
-              ? 'bg-blue-700 hover:bg-blue-800 text-white shadow-md'
+              ? 'bg-[#10538a] hover:bg-[#0a3f6b] text-white shadow-md'
               : 'bg-slate-200 text-slate-400 cursor-not-allowed',
           ]"
         >
