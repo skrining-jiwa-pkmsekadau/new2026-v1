@@ -3,11 +3,32 @@
     <div class="p-4 sm:p-5 space-y-3">
       <div class="flex flex-wrap items-center justify-between gap-2">
         <h2 id="judul-data" class="text-lg font-bold text-slate-800">Data Skrining</h2>
-        <span role="status" class="text-sm text-slate-600">
-          {{ isLoading ? 'Memuat data…' : totalFiltered + ' hasil' }}
+        <span role="status" class="text-sm font-semibold text-[#0b3d66] tabular-nums">
+          {{ isLoading ? 'Memuat data…' : totalFiltered + (hanyaTerakhir ? ' orang' : ' pemeriksaan') }}
         </span>
       </div>
-      <p v-if="hanyaTerakhir" class="text-sm font-semibold text-[#0b3d66]">Hanya hasil terakhir setiap orang dalam periode terpilih.</p>
+      <div class="flex flex-wrap items-center gap-x-4 gap-y-2">
+        <div role="group" aria-label="Tampilan data" class="grid grid-cols-2 w-full sm:w-auto p-1 rounded-xl bg-slate-100">
+          <button v-for="mode in modes" :key="mode.label" :aria-pressed="hanyaTerakhir === mode.latest"
+            @click="$emit('update:hanyaTerakhir', mode.latest)"
+            class="min-h-11 px-1 sm:px-5 rounded-lg text-xs min-[375px]:text-sm font-semibold"
+            :class="hanyaTerakhir === mode.latest ? 'bg-[#0b3d66] text-white' : 'text-slate-700 hover:bg-slate-200'">
+            {{ mode.label }}
+          </button>
+        </div>
+        <p class="text-sm text-slate-600">
+          {{ hanyaTerakhir ? 'Satu hasil terakhir tiap pasien dalam periode yang dipilih.' : 'Semua pemeriksaan, termasuk skrining ulang.' }}
+        </p>
+      </div>
+      <div role="group" aria-label="Filter risiko" class="grid grid-cols-4 sm:flex gap-1 sm:gap-2">
+        <button v-for="r in risks" :key="r.value" :aria-pressed="filterRisiko === r.value"
+          @click="$emit('update:filterRisiko', r.value)"
+          class="min-h-11 flex items-center justify-center gap-1.5 sm:px-4 text-xs sm:text-sm font-semibold border rounded-lg"
+          :class="filterRisiko === r.value ? 'bg-blue-50 border-[#0f4b80] text-[#0b3d66] ring-1 ring-inset ring-[#0f4b80]' : 'border-slate-200 text-slate-700 hover:bg-slate-50'">
+          <span v-if="r.color" aria-hidden="true" class="hidden min-[375px]:inline-block w-2 h-2 rounded-full" :class="r.color"></span>
+          {{ r.label }}
+        </button>
+      </div>
       <div class="flex flex-wrap gap-2">
         <input type="search" aria-label="Cari nama atau NIK" placeholder="Cari nama atau NIK"
           :value="editing || !search ? search : 'Pencarian aktif'" autocomplete="off"
@@ -18,7 +39,7 @@
           {{ expanded ? 'Tutup filter' : 'Filter' }}{{ activeCount ? ' (' + activeCount + ')' : '' }}
           <span class="material-symbols-outlined" aria-hidden="true">{{ expanded ? 'expand_less' : 'expand_more' }}</span>
         </button>
-        <button v-if="search || activeCount || filterCari || hanyaTerakhir" class="control" @click="resetFilters">Hapus semua filter</button>
+        <button v-if="search || activeCount || filterCari || filterRisiko" class="control" @click="resetFilters">Hapus semua filter</button>
       </div>
       <p v-if="!expanded && activeCount" class="text-sm text-slate-700 break-words">
         Filter aktif · {{ activeFilters.join(" · ") }}
@@ -34,17 +55,6 @@
               <option value="MMYS_REMAJA">MMYS Remaja</option>
               <option value="PHQ4">PHQ-4</option>
               <option value="EPDS">EPDS</option>
-            </select>
-        </label>
-        <label>Risiko
-          <select
-              :value="filterRisiko"
-              @change="$emit('update:filterRisiko', $event.target.value)"
-            >
-              <option value="">Semua Risiko</option>
-              <option value="Low Risk">Risiko rendah</option>
-              <option value="Moderate Risk">Risiko sedang</option>
-              <option value="High Risk">Risiko tinggi</option>
             </select>
         </label>
         <label>Kecamatan
@@ -108,12 +118,22 @@
       </div>
     </div>
 
-    <p class="px-4 sm:px-5 pb-3 text-xs text-slate-600">Identitas disamarkan. Buka Detail untuk melihat identitas pasien.</p>
+    <div class="flex flex-wrap items-center justify-between gap-x-4 px-4 sm:px-5 pb-2">
+      <p class="text-xs text-slate-600">Identitas disamarkan. Buka Detail untuk melihat identitas pasien.</p>
+      <button v-if="!extra" class="hidden lg:block text-sm text-[#0f4b80] font-semibold ml-auto min-h-11 hover:underline"
+        @click="extra = true; $emit('sort', 'skor_total')">
+        Urutkan skor {{ sortKolom === 'skor_total' ? (sortAsc ? '↑' : '↓') : '↕' }}
+      </button>
+      <button class="min-h-11 text-sm font-semibold text-[#0f4b80] hover:underline"
+        :aria-expanded="extra" @click="extra = !extra">
+        {{ extra ? 'Sembunyikan' : 'Tampilkan' }} kolom tambahan
+      </button>
+    </div>
     <div v-if="!pageSlice.length" class="text-center py-10 px-4 border-t text-slate-600 text-sm">
       <p v-if="isLoading">Memuat data skrining…</p>
-      <template v-else-if="filterCari || activeCount || hanyaTerakhir">
+      <template v-else-if="filterCari || activeCount || filterRisiko">
         <p class="mb-3">Tidak ada hasil yang sesuai. Coba ubah pencarian atau filter.</p>
-        <button class="control" @click="resetFilters">Tampilkan semua data</button>
+        <button class="control h-auto min-h-11" @click="resetFilters">Hapus filter</button>
       </template>
       <p v-else>Belum ada data skrining.</p>
     </div>
@@ -136,22 +156,31 @@
             <td class="date">{{ formatTanggalID(d.tanggal_skrining) }}</td>
             <td class="patient">
               <strong class="text-slate-900">{{ namaRingkas(d.nama_lengkap) }}</strong>
-              <p class="text-xs mt-1">{{ d.usia || "-" }} th · {{ d.jenis_kelamin || "-" }} · Skrining ke-{{ d.skrining_ke || 1 }}</p>
+              <p class="text-xs mt-1">{{ d.jenis_kelamin || "-" }} · Skrining ke-{{ d.skrining_ke || 1 }}</p>
             </td>
-            <td class="font-mono"><span class="lg:hidden">NIK </span>{{ nomorRingkas(d.nik) }}</td>
-            <td class="font-mono"><span class="lg:hidden">HP </span>{{ nomorRingkas(d.nomor_hp || d.no_hp || d.hp) }}</td>
-            <td><span :class="instrBadgeCls(d.instrumen)">{{ instrLabelText(d.instrumen) }}</span></td>
-            <td class="font-bold"><span class="lg:hidden">Skor </span>{{ d.skor_total ?? "-" }}</td>
+            <td class="age">{{ d.usia ?? "-" }} tahun</td>
+            <td class="instrument"><span :class="instrBadgeCls(d.instrumen)">{{ instrLabelText(d.instrumen) }}</span></td>
             <td class="risk"><span :class="riskBadgeCls(risikoExport(d))">{{ namaRisiko[risikoExport(d)] || risikoExport(d) }}</span></td>
-            <td class="place">{{ d.tempat_skrining || "-" }}</td>
-            <td class="actions">
-              <div class="flex items-center gap-3">
-                <button @click.stop="$emit('openDetail', d, $event)" class="control flex-1">Detail</button>
-                <button @click.stop="$emit('deleteRequest', d.id)" aria-label="Hapus data" title="Hapus data"
-                  class="grid place-items-center h-11 w-11 text-red-700 rounded-lg hover:bg-red-50">
-                  <span aria-hidden="true" class="material-symbols-outlined">delete</span>
+            <template v-if="extra">
+              <td class="font-mono"><span class="lg:hidden">NIK </span>{{ nomorRingkas(d.nik) }}</td>
+              <td class="font-mono"><span class="lg:hidden">HP </span>{{ nomorRingkas(d.nomor_hp || d.no_hp || d.hp) }}</td>
+              <td class="font-bold"><span class="lg:hidden">Skor </span>{{ d.skor_total ?? "-" }}</td>
+              <td>{{ d.tempat_skrining || "-" }}</td>
+            </template>
+            <td class="actions" @keydown.esc="closeAction($event.currentTarget)"
+              @focusout="onActionBlur">
+              <div class="flex items-center gap-2">
+                <button @click.stop="openAction = null; $emit('openDetail', d, $event)" class="control flex-1">Detail</button>
+                <button data-trigger aria-label="Tindakan lainnya" title="Tindakan lainnya"
+                  :aria-expanded="openAction === d.id" @click="openAction = openAction === d.id ? null : d.id"
+                  class="h-11 w-11 text-slate-700 rounded-lg border border-slate-200 text-2xl hover:bg-slate-100">
+                  <span aria-hidden="true">⋮</span>
                 </button>
               </div>
+              <button v-if="openAction === d.id" @click="requestDelete(d.id)"
+                class="mt-2 min-h-11 w-full text-sm font-semibold text-red-700 rounded-lg bg-red-50 hover:bg-red-100">
+                Hapus data
+              </button>
             </td>
           </tr>
         </tbody>
@@ -164,7 +193,7 @@
         <p class="text-xs text-slate-500">
           Menampilkan
           <strong>{{ paginStart }}–{{ paginEnd }}</strong> dari
-          <strong>{{ totalFiltered }}</strong> data
+          <strong>{{ totalFiltered }}</strong> {{ hanyaTerakhir ? 'orang' : 'pemeriksaan' }}
         </p>
         <div class="flex items-center gap-1">
           <button
@@ -212,7 +241,7 @@
 </template>
 
 <script setup>
-import { ref, computed, watch, onBeforeUnmount } from "vue";
+import { ref, computed, watch, onMounted, onBeforeUnmount } from "vue";
 import { namaRisiko } from "@/utils/ringkasanDashboard";
 import { namaRingkas, nomorRingkas } from "@/utils/privasiDashboard";
 import { formatTanggalID } from "@/utils/helpers";
@@ -245,6 +274,7 @@ const props = defineProps({
 });
 
 const emit = defineEmits([
+  "update:hanyaTerakhir",
   "update:filterCari",
   "update:filterInstr",
   "update:filterRisiko",
@@ -263,11 +293,45 @@ const emit = defineEmits([
 ]);
 
 const panel = ref(null);
+const extra = ref(false);
+const openAction = ref(null);
+const modes = [
+  { label: "Per pasien", latest: true },
+  { label: "Per pemeriksaan", latest: false },
+];
+const risks = [
+  { value: "", label: "Semua" },
+  { value: "High Risk", label: "Tinggi", color: "bg-red-600" },
+  { value: "Moderate Risk", label: "Sedang", color: "bg-amber-500" },
+  { value: "Low Risk", label: "Rendah", color: "bg-emerald-600" },
+];
+
+function closeAction(cell) {
+  if (openAction.value === null) return;
+  openAction.value = null;
+  cell.querySelector("[data-trigger]")?.focus();
+}
+
+function requestDelete(id) {
+  openAction.value = null;
+  emit("deleteRequest", id);
+}
+
+function closeOutside(event) {
+  if (!event.target.closest(".actions")) openAction.value = null;
+}
+
+function onActionBlur(event) {
+  if (event.relatedTarget && !event.currentTarget.contains(event.relatedTarget)) openAction.value = null;
+}
+
+onMounted(() => document.addEventListener("pointerdown", closeOutside));
+watch(() => [props.visible, props.pageSlice, extra.value], () => { openAction.value = null; });
 const editing = ref(false);
 const expanded = ref(false);
 const search = ref(props.filterCari);
 const activeFilters = computed(() => [
-  instrLabelText(props.filterInstr), namaRisiko[props.filterRisiko], props.filterKecamatan,
+  instrLabelText(props.filterInstr), props.filterKecamatan,
   { L: "Laki-laki", P: "Perempuan" }[props.filterGender],
   { pertama: "Skrining pertama", ulang: "Skrining ulang" }[props.filterRiwayat],
   props.filterSekolah,
@@ -277,10 +341,12 @@ const activeFilters = computed(() => [
 const activeCount = computed(() => activeFilters.value.length);
 
 const sortLabels = { tanggal_skrining: "Tanggal", nama_lengkap: "Nama", skor_total: "Skor" };
-const columns = {
-  tanggal_skrining: "Tanggal", nama_lengkap: "Nama", nik: "NIK", hp: "No. HP",
-  instrumen: "Instrumen", skor_total: "Skor", risiko: "Risiko", tempat: "Tempat", aksi: "Aksi",
-};
+const columns = computed(() => ({
+  tanggal_skrining: "Tanggal", nama_lengkap: "Pasien", usia: "Usia",
+  instrumen: "Instrumen", risiko: "Risiko",
+  ...(extra.value ? { nik: "NIK", hp: "No. HP", skor_total: "Skor", tempat: "Tempat" } : {}),
+  aksi: "Aksi",
+}));
 
 function changePage(page) {
   emit("changePage", page);
@@ -315,6 +381,7 @@ function onCariInput(v) {
 }
 
 onBeforeUnmount(() => {
+  document.removeEventListener("pointerdown", closeOutside);
   if (cariTimeout) clearTimeout(cariTimeout);
 });
 </script>
@@ -334,9 +401,10 @@ td span.rounded-full { @apply text-xs; }
   tbody { @apply grid grid-cols-1 md:grid-cols-2 md:divide-x; }
   tr { @apply grid grid-cols-2 gap-3 p-4 items-center; }
   td { @apply p-0; }
-  .patient, .actions, .place { grid-column: span 2; }
+  .actions { grid-column: span 2; }
+  .age { text-align: right; }
+  .instrument { grid-column: span 2; }
   .risk { grid-area: 1 / 2; text-align: right; }
   .date { grid-area: 1 / 1; }
-  .place { @apply text-xs text-slate-600; }
 }
 </style>

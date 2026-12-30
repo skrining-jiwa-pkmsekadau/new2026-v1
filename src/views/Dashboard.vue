@@ -60,6 +60,7 @@
           :halamanAktif="store.halamanAktif"
           :totalHalaman="totalHalaman"
           :hanyaTerakhir="store.hanyaTerakhir"
+          @update:hanyaTerakhir="v => { store.hanyaTerakhir = v; store.terapkanFilter(); }"
           :filterCari="store.filterCari"
           :filterInstr="store.filterInstr"
           :filterRisiko="store.filterRisiko"
@@ -346,8 +347,13 @@ function openDetail(d, ev) {
 }
 
 function resetAll() {
+  const terakhir = store.hanyaTerakhir;
   store.resetSemuaFilter();
-  showToast("Semua filter direset.", "info");
+  if (terakhir) {
+    store.hanyaTerakhir = true;
+    store.terapkanFilter();
+  }
+  showToast("Semua filter dihapus.", "info");
 }
 
 async function refreshData() {
