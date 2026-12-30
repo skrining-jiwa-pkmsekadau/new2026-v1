@@ -94,7 +94,7 @@
           v-show="activeView === 'grafik'"
           class="flex flex-col gap-4 max-w-7xl mx-auto w-full"
         >
-          <GrafikMudah :data="dataUnik" />
+          <GrafikMudah :data="store.semuaData" :loading="store.isLoading" :loadFailed="loadFailed" />
         </div>
 
         <!-- ═══ LAPORAN VIEW ═══ -->
@@ -160,7 +160,6 @@ import { useSkriningStore } from "@/stores/skriningStore";
 import { useToast } from "@/composables/useToast";
 import { formatTanggalID } from "@/utils/helpers";
 import { namaRingkas, nomorRingkas } from "@/utils/privasiDashboard";
-import { terakhirPerOrang } from "@/utils/ringkasanDashboard";
 import { DATA_WILAYAH } from "@/constants/wilayah";
 import ModalKonfirmasi from "@/components/ModalKonfirmasi.vue";
 import GrafikMudah from "@/components/GrafikMudah.vue";
@@ -292,9 +291,6 @@ const riwayatPasien = computed(() => {
       (a, b) => new Date(b.tanggal_skrining) - new Date(a.tanggal_skrining),
     );
 });
-
-// ── Data Unik (skrining terakhir per pasien) ──
-const dataUnik = computed(() => terakhirPerOrang(store.semuaData));
 
 // ── Pagination ──
 const totalHalaman = computed(
