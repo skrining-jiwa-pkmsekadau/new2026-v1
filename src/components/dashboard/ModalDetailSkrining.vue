@@ -20,21 +20,25 @@
       <div
         class="px-5 py-4 bg-gradient-to-r from-[#0f4b80] to-[#1e88e5] sm:rounded-t-2xl flex items-start justify-between gap-3 shrink-0"
       >
-        <div>
+        <div class="min-w-0 break-words">
           <p
             class="text-blue-100 text-[10px] font-bold uppercase tracking-widest mb-0.5"
           >
             Detail Hasil Skrining
           </p>
           <h2 id="judul-detail-modal" class="text-white font-bold text-lg leading-tight">
-            {{ detail.nama_lengkap }}
+            {{ identitasTerbuka ? detail.nama_lengkap : namaRingkas(detail.nama_lengkap) }}
           </h2>
           <p class="text-blue-200 text-xs font-mono">
-            NIK: {{ detail.nik || "-" }}
+            NIK: {{ identitasTerbuka ? detail.nik || "-" : nomorRingkas(detail.nik) }}
           </p>
           <span class="inline-flex mt-2 px-2 py-0.5 rounded-full bg-white/15 border border-white/20 text-[10px] font-bold text-white">
             Skrining ke-{{ detail.skrining_ke || 1 }} dari {{ detail.jumlah_riwayat || 1 }}
           </span>
+          <button class="block min-h-11 text-sm text-white underline underline-offset-4" :aria-pressed="identitasTerbuka"
+            @click="identitasTerbuka = !identitasTerbuka">
+            {{ identitasTerbuka ? 'Samarkan identitas' : 'Tampilkan identitas' }}
+          </button>
         </div>
         <button
           @click="$emit('close')"
@@ -46,7 +50,7 @@
           </svg>
         </button>
       </div>
-      <div class="flex border-b border-slate-100 bg-slate-50 shrink-0">
+      <div class="grid grid-cols-2 min-[400px]:grid-cols-4 border-b border-slate-100 bg-slate-50 shrink-0">
         <button
           v-for="(t, i) in ['Ringkasan', 'Jawaban', 'Rekomendasi', 'Riwayat']"
           :key="i"
@@ -55,16 +59,16 @@
             'flex-1 py-3 text-xs font-bold transition-all border-b-2',
             modalTab === i
               ? 'text-blue-600 border-blue-500 bg-white'
-              : 'text-slate-400 border-transparent hover:text-slate-600',
+              : 'text-slate-600 border-transparent hover:text-slate-600',
           ]"
         >
           {{ t }}
         </button>
       </div>
-      <div class="overflow-y-auto flex-1 p-5">
+      <div class="overflow-y-auto flex-1 p-3 sm:p-5 break-words">
         <!-- TAB 0 -->
         <div v-show="modalTab === 0" class="flex flex-col gap-4">
-          <div class="grid grid-cols-3 gap-3 text-center">
+          <div class="grid grid-cols-2 sm:grid-cols-3 gap-2 text-center">
             <div class="p-3 rounded-xl bg-slate-50 border border-slate-100">
               <p class="text-[10px] font-bold text-slate-400 uppercase mb-1">
                 Usia
@@ -98,7 +102,7 @@
               <p
                 class="text-sm font-semibold text-slate-700 break-words"
               >
-                {{ detail.alamat || "-" }}
+                {{ identitasTerbuka ? detail.alamat || "-" : "Disamarkan" }}
               </p>
             </div>
             <div class="p-3 rounded-xl bg-slate-50 border border-slate-100 flex flex-col justify-center">
@@ -107,7 +111,7 @@
               </p>
               <p class="text-sm font-semibold text-slate-700 flex items-center gap-1">
                 <span class="material-symbols-outlined text-[14px] text-emerald-500">call</span>
-                {{ detail.nomor_hp || detail.no_hp || detail.hp || "-" }}
+                {{ identitasTerbuka ? nomorHP || "-" : nomorRingkas(nomorHP) }}
               </p>
             </div>
           </div>
@@ -463,7 +467,7 @@
                     <p
                       class="text-[11px] text-slate-600 leading-tight border-l-2 border-slate-200 pl-2 mt-2"
                     >
-                      {{ r.kesimpulan_klinis || (hitungSkor(r.instrumen, r.jawaban)?.kesimpulan_klinis) || "-" }}
+                      {{ r.kesimpulan_klinis || hasilPanduanExport(r)?.kesimpulan_klinis || "-" }}
                     </p>
                   </div>
                   <span
@@ -511,11 +515,11 @@
 </template>
 
 <script setup>
+import { namaRingkas, nomorRingkas } from "@/utils/privasiDashboard";
 import { ref, computed, watch, nextTick } from "vue";
 import { formatTanggalID } from "@/utils/helpers";
 import { INSTRUMEN_DATA } from "@/constants/instrumen";
-import { hitungSkor } from "@/utils/skoring";
-import { instrLabelText, risikoExport } from "@/utils/badgeHelpers";
+import { hasilPanduanExport, instrLabelText, risikoExport } from "@/utils/badgeHelpers";
 
 const props = defineProps({
   detail: { type: Object, default: null },
@@ -524,6 +528,8 @@ const props = defineProps({
 
 const emit = defineEmits(["close", "buatRujukan"]);
 
+const nomorHP = computed(() => props.detail?.nomor_hp || props.detail?.no_hp || props.detail?.hp);
+const identitasTerbuka = ref(false);
 const modalTab = ref(0);
 const modalPanel = ref(null);
 // Elemen yang memicu modal, agar fokus dapat dikembalikan saat ditutup.
@@ -537,6 +543,7 @@ function open(triggerEl) {
 defineExpose({ open });
 
 watch(() => props.detail, async (baru, lama) => {
+  identitasTerbuka.value = false;
   modalTab.value = 0;
   if (baru) {
     await nextTick();
@@ -548,16 +555,13 @@ watch(() => props.detail, async (baru, lama) => {
 });
 
 // ── Computeds ──
-const detailLengkap = computed(() => {
-  if (!props.detail || !props.detail.jawaban) return null;
-  return hitungSkor(props.detail.instrumen, props.detail.jawaban);
-});
+const detailLengkap = computed(() => props.detail && hasilPanduanExport(props.detail));
 
 const detailJawaban = computed(() => {
   if (!props.detail) return [];
   const item = props.detail,
     data = INSTRUMEN_DATA[item.instrumen];
-  if (!data?.soal) return [];
+  if (!data?.soal || !Array.isArray(item.jawaban) || !item.jawaban.length) return [];
   const jawaban = Array.isArray(item.jawaban) ? item.jawaban : [];
   return data.soal.map((s, i) => {
     const jwb = jawaban[i],

@@ -1,12 +1,12 @@
 <template>
-  <div class="flex flex-col min-h-screen bg-slate-50 pb-[80px]">
+  <div class="flex flex-col min-h-screen bg-slate-50 pb-[calc(5rem+env(safe-area-inset-bottom))]">
     <!-- MAIN AREA -->
     <div class="flex-1 flex flex-col w-full">
       <!-- TOPBAR -->
       <header
         class="sticky top-0 z-30 bg-[#0b3d66] border-b border-white/10 shadow-sm px-4 py-0"
       >
-        <div class="flex items-center gap-3 h-14">
+        <div class="flex items-center gap-2 h-16 max-w-7xl mx-auto">
           <div
             class="w-8 h-8 rounded-lg bg-gradient-to-br from-blue-400 to-blue-600 flex items-center justify-center shadow-md shrink-0"
           >
@@ -14,20 +14,31 @@
           </div>
           <div class="flex-1 min-w-0">
             <h1 class="text-white font-bold text-sm leading-none flex items-center gap-2">
-              PIJAR Puskesmas Sekadau
+              PIJAR
               <span class="px-2 py-0.5 rounded-full bg-white/20 text-[9px] font-bold tracking-wider uppercase">Admin</span>
             </h1>
-            <p class="text-blue-200 text-[10px] truncate">
-              {{ currentTitle }} - UPTD Puskesmas Sekadau
+            <p class="text-blue-100 text-xs truncate">
+              {{ currentTitle }}<span class="hidden min-[380px]:inline"> · Puskesmas Sekadau</span>
             </p>
           </div>
+          <button aria-label="Perbarui data" :disabled="store.isLoading" @click="refreshData"
+            class="flex items-center justify-center min-w-11 h-11 gap-2 rounded-lg text-white hover:bg-white/10 disabled:opacity-60">
+            <span aria-hidden="true" class="material-symbols-outlined" :class="{ 'animate-spin': store.isLoading }">refresh</span>
+            <span class="hidden sm:inline text-sm">Perbarui</span>
+          </button>
+          <button aria-label="Keluar" @click="showLogoutConfirm = true"
+            class="flex items-center justify-center min-w-11 h-11 gap-2 rounded-lg text-white hover:bg-white/10 sm:px-3">
+            <span aria-hidden="true" class="material-symbols-outlined">logout</span>
+            <span class="hidden sm:inline text-sm">Keluar</span>
+          </button>
         </div>
       </header>
 
       <!-- MAIN CONTENT -->
-      <main class="flex-1 px-4 py-6">
+      <main class="flex-1 px-3 sm:px-4 py-4 sm:py-6 w-full max-w-[1312px] mx-auto">
         <!-- ═══ DASHBOARD VIEW ═══ -->
         <DashboardOverview
+          @filterRisk="showRisk"
           v-show="activeView === 'dashboard'"
           :statCards="statCards"
           :statistikDashboard="statistikDashboard"
@@ -39,6 +50,9 @@
         <DataSkriningTable
           :visible="activeView === 'data'"
           :pageSlice="pageSlice"
+          :isLoading="store.isLoading"
+          :sortKolom="store.sortKolom"
+          :sortAsc="store.sortAsc"
           :paginStart="paginStart"
           :paginEnd="paginEnd"
           :totalFiltered="store.dataFilter.length"
@@ -105,7 +119,7 @@
       :visible="!!confirmDeleteId"
       type="danger"
       title="Hapus Data Skrining?"
-      message="Data yang dihapus tidak dapat dikembalikan. Apakah Anda yakin ingin menghapus data skrining pasien ini?"
+      :message="deleteMessage"
       confirmText="Ya, Hapus"
       cancelText="Batal"
       @confirm="doDelete"
@@ -128,10 +142,7 @@
     <BottomNav
       :menuItems="menuItems"
       :activeView="activeView"
-      :isLoading="store.isLoading"
-      @update:activeView="activeView = $event"
-      @refresh="refreshData"
-      @logout="showLogoutConfirm = true"
+      @update:activeView="changeView"
     />
   </div>
 </template>
@@ -142,7 +153,8 @@ import { useRouter } from "vue-router";
 import { useDashboardStore } from "@/stores/dashboardStore";
 import { useSkriningStore } from "@/stores/skriningStore";
 import { useToast } from "@/composables/useToast";
-import { keTanggalLokal } from "@/utils/helpers";
+import { keTanggalLokal, formatTanggalID } from "@/utils/helpers";
+import { namaRingkas, nomorRingkas } from "@/utils/privasiDashboard";
 import { hitungStatistikSkrining } from "@/utils/statistik";
 import { DATA_WILAYAH } from "@/constants/wilayah";
 import ModalKonfirmasi from "@/components/ModalKonfirmasi.vue";
@@ -162,6 +174,11 @@ const { showToast } = useToast();
 const selectedDetail = ref(null);
 const modalDetailRef = ref(null);
 const confirmDeleteId = ref(null);
+const deleteMessage = computed(() => {
+  const row = store.semuaData.find(d => d.id === confirmDeleteId.value);
+  if (!row) return "Data yang dihapus tidak dapat dikembalikan.";
+  return `Hapus skrining ${namaRingkas(row.nama_lengkap)} (NIK ${nomorRingkas(row.nik)}) tanggal ${formatTanggalID(row.tanggal_skrining)}? Data yang dihapus tidak dapat dikembalikan.`;
+});
 const showLogoutConfirm = ref(false);
 const activeView = ref("dashboard");
 
@@ -251,6 +268,7 @@ onMounted(async () => {
   }
   try {
     await store.fetchSemuaData();
+    store.terapkanFilter();
   } catch {
     showToast("Gagal memuat data.", "error");
   }
@@ -314,41 +332,23 @@ const statCards = computed(() => {
       label: "Total Skrining",
       nilai: totalSkrining,
       sub: `${skriningBulanIni} bulan ini`,
-      icon: "assignment",
-      cls: "from-blue-500 to-blue-600",
-      txt: "text-blue-600",
     },
     {
       label: "Pasien Unik",
       nilai: totalUnik,
       sub: `${unikBulanIni} bulan ini`,
-      icon: "person",
-      cls: "from-indigo-500 to-indigo-600",
-      txt: "text-indigo-600",
     },
     {
       label: "High Risk",
       nilai: h,
-      sub: "Dari pasien unik",
-      icon: "emergency",
-      cls: "from-red-500 to-red-600",
-      txt: "text-red-600",
     },
     {
       label: "Moderate Risk",
       nilai: m,
-      sub: "Dari pasien unik",
-      icon: "warning",
-      cls: "from-amber-500 to-amber-600",
-      txt: "text-amber-600",
     },
     {
       label: "Low Risk",
       nilai: l,
-      sub: "Dari pasien unik",
-      icon: "check_circle",
-      cls: "from-emerald-500 to-emerald-600",
-      txt: "text-emerald-600",
     },
   ];
 });
@@ -381,6 +381,18 @@ const paginPages = computed(() => {
 });
 
 // ── Actions ──
+function showRisk(risk) {
+  store.resetSemuaFilter();
+  store.filterRisiko = risk;
+  store.terapkanFilter();
+  changeView("data");
+}
+
+function changeView(view) {
+  activeView.value = view;
+  window.scrollTo(0, 0);
+}
+
 function openDetail(d, ev) {
   selectedDetail.value = d;
   modalDetailRef.value?.open(ev?.currentTarget ?? null);
@@ -394,6 +406,7 @@ function resetAll() {
 async function refreshData() {
   try {
     await store.fetchSemuaData();
+    store.terapkanFilter();
     showToast("Data diperbarui.", "success");
   } catch {
     showToast("Gagal memuat data.", "error");

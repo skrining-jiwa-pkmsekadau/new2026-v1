@@ -1,48 +1,32 @@
 <template>
-  <div v-show="visible" class="flex flex-col gap-6">
-    <!-- TABLE CARD -->
-    <div
-      class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden"
-    >
-      <!-- Filter Header -->
-      <div
-        class="px-5 py-4 border-b border-slate-100 flex flex-col lg:flex-row gap-4 lg:items-center justify-between"
-      >
-        <div class="flex items-center gap-2 shrink-0">
-          <span
-            class="material-symbols-outlined text-blue-500 text-[18px]"
-            >table_view</span
-          >
-          <h2 class="text-sm font-bold text-slate-700">Data Skrining</h2>
-          <span
-            class="px-2 py-0.5 rounded-full bg-blue-50 text-blue-600 text-xs font-bold border border-blue-100"
-            >{{ totalFiltered }}</span
-          >
-        </div>
-
-        <!-- Filter Controls Container -->
-        <div class="flex flex-col gap-3 w-full lg:w-auto">
-          <!-- Search -->
-          <div class="relative w-full">
-            <span
-              class="material-symbols-outlined absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400 text-[15px]"
-              >search</span
-            >
-            <input
-              type="text"
-              placeholder="Cari nama / NIK..."
-              :value="filterCari"
-              @input="onCariInput($event.target.value)"
-              class="w-full pl-7 pr-3 py-2 rounded-lg border border-slate-200 focus:border-blue-400 focus:outline-none text-xs text-slate-700 bg-slate-50"
-            />
-          </div>
-
-          <!-- Selects -->
-          <div class="grid grid-cols-2 sm:grid-cols-4 xl:grid-cols-6 gap-2 w-full">
-            <select
+  <section ref="panel" tabindex="-1" v-show="visible" aria-labelledby="judul-data" class="bg-white rounded-2xl border border-slate-200 shadow-sm">
+    <div class="p-4 sm:p-5 space-y-3">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <h2 id="judul-data" class="text-lg font-bold text-slate-800">Data Skrining</h2>
+        <span role="status" class="text-sm text-slate-600">
+          {{ isLoading ? 'Memuat data…' : totalFiltered + ' hasil' }}
+        </span>
+      </div>
+      <div class="flex flex-wrap gap-2">
+        <input type="search" aria-label="Cari nama atau NIK" placeholder="Cari nama atau NIK"
+          :value="editing || !search ? search : 'Pencarian aktif'" autocomplete="off"
+          @focus="editing = true" @blur="editing = false"
+          @input="search = $event.target.value; onCariInput(search)"
+          class="flex-1 min-w-[12rem] rounded-lg border-slate-300 h-11 sm:text-sm" />
+        <button class="control" aria-controls="filter-data" :aria-expanded="expanded" @click="expanded = !expanded">
+          {{ expanded ? 'Tutup filter' : 'Filter' }}{{ activeCount ? ' (' + activeCount + ')' : '' }}
+          <span class="material-symbols-outlined" aria-hidden="true">{{ expanded ? 'expand_less' : 'expand_more' }}</span>
+        </button>
+        <button v-if="search || activeCount || filterCari" class="control" @click="resetFilters">Reset semua</button>
+      </div>
+      <p v-if="!expanded && activeCount" class="text-sm text-slate-700 break-words">
+        Filter aktif · {{ activeFilters.join(" · ") }}
+      </p>
+      <div v-show="expanded" id="filter-data" class="grid grid-cols-1 min-[420px]:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3 bg-slate-50 p-3 rounded-xl">
+        <label>Instrumen
+          <select
               :value="filterInstr"
               @change="$emit('update:filterInstr', $event.target.value)"
-              class="px-2 py-2 rounded-lg border border-slate-200 focus:border-blue-400 focus:outline-none text-xs text-slate-700 bg-slate-50 truncate"
             >
               <option value="">Semua Instrumen</option>
               <option value="MMYS_ANAK">MMYS Anak</option>
@@ -50,261 +34,130 @@
               <option value="PHQ4">PHQ-4</option>
               <option value="EPDS">EPDS</option>
             </select>
-            <select
+        </label>
+        <label>Risiko
+          <select
               :value="filterRisiko"
               @change="$emit('update:filterRisiko', $event.target.value)"
-              class="px-2 py-2 rounded-lg border border-slate-200 focus:border-blue-400 focus:outline-none text-xs text-slate-700 bg-slate-50 truncate"
             >
               <option value="">Semua Risiko</option>
               <option value="Low Risk">Low Risk</option>
               <option value="Moderate Risk">Moderate</option>
               <option value="High Risk">High Risk</option>
             </select>
-            <select
+        </label>
+        <label>Kecamatan
+          <select
               :value="filterKecamatan"
               @change="$emit('update:filterKecamatan', $event.target.value)"
-              class="px-2 py-2 rounded-lg border border-slate-200 focus:border-blue-400 focus:outline-none text-xs text-slate-700 bg-slate-50 truncate"
             >
               <option value="">Semua Kecamatan</option>
               <option v-for="k in kecamatanList" :key="k" :value="k">
                 {{ k }}
               </option>
             </select>
-            <select
+        </label>
+        <label>Jenis kelamin
+          <select
               :value="filterGender"
               @change="$emit('update:filterGender', $event.target.value)"
-              class="px-2 py-2 rounded-lg border border-slate-200 focus:border-blue-400 focus:outline-none text-xs text-slate-700 bg-slate-50 truncate"
             >
               <option value="">Semua Gender</option>
               <option value="L">Laki-laki</option>
               <option value="P">Perempuan</option>
             </select>
-            <select
+        </label>
+        <label>Riwayat
+          <select
               :value="filterRiwayat"
               @change="$emit('update:filterRiwayat', $event.target.value)"
-              class="px-2 py-2 rounded-lg border border-slate-200 focus:border-blue-400 focus:outline-none text-xs text-slate-700 bg-slate-50 truncate"
             >
               <option value="">Semua Riwayat</option>
               <option value="pertama">Skrining Pertama</option>
               <option value="ulang">Skrining Ulang</option>
             </select>
-            <select
+        </label>
+        <label>Sekolah atau kampus
+          <select
               :value="filterSekolah"
               @change="$emit('update:filterSekolah', $event.target.value)"
-              class="col-span-2 sm:col-span-4 xl:col-span-1 px-2 py-2 rounded-lg border border-slate-200 focus:border-blue-400 focus:outline-none text-xs text-slate-700 bg-slate-50 truncate w-full"
             >
               <option value="">Semua Sekolah/Kampus</option>
               <option v-for="s in semuaSekolahKampusOptions" :key="s" :value="s">
                 {{ s }}
               </option>
             </select>
-          </div>
+        </label>
+        <label>Dari tanggal
+          <input type="date" :value="filterTglDari" @change="$emit('update:filterTglDari', $event.target.value)" />
+        </label>
+        <label>Sampai tanggal
+          <input type="date" :value="filterTglSampai" @change="$emit('update:filterTglSampai', $event.target.value)" />
+        </label>
+        <button v-if="filterTglDari || filterTglSampai" class="control" @click="$emit('clearDates')">Hapus rentang tanggal</button>
+      </div>
+      <p v-if="filterTglDari && filterTglSampai && filterTglDari > filterTglSampai" role="alert" class="text-sm text-red-700">
+        Tanggal akhir harus sama dengan atau setelah tanggal awal.
+      </p>
+      <div class="flex flex-wrap gap-1 lg:hidden" aria-label="Urutkan berdasarkan" role="group">
+        <button v-for="(label, key) in sortLabels" :key="key" class="control"
+          :aria-pressed="sortKolom === key" @click="$emit('sort', key)">
+          {{ label }} <span v-if="sortKolom === key">{{ sortAsc ? '↑' : '↓' }}</span>
+        </button>
+      </div>
+    </div>
 
-          <!-- Date Range & Reset -->
-          <div class="flex items-center justify-between gap-2 w-full">
-            <div
-              class="flex-1 flex items-center justify-center sm:justify-start gap-1 p-1.5 rounded-lg border border-slate-200 bg-slate-50 overflow-hidden"
-            >
-              <span
-                class="material-symbols-outlined text-blue-400 text-[14px] shrink-0"
-                >calendar_month</span
-              >
-              <input
-                type="date"
-                :value="filterTglDari"
-                @change="$emit('update:filterTglDari', $event.target.value)"
-                class="px-1 py-1 rounded border border-slate-200 text-[10px] sm:text-[11px] text-slate-700 bg-white w-[100px] sm:w-[110px]"
-              />
-              <span class="text-[10px] text-slate-400 shrink-0">–</span>
-              <input
-                type="date"
-                :value="filterTglSampai"
-                @change="$emit('update:filterTglSampai', $event.target.value)"
-                class="px-1 py-1 rounded border border-slate-200 text-[10px] sm:text-[11px] text-slate-700 bg-white w-[100px] sm:w-[110px]"
-              />
-              <button
-                @click="$emit('clearDates')"
-                class="w-5 h-5 rounded flex items-center justify-center hover:bg-red-50 text-slate-400 hover:text-red-500 shrink-0"
-              >
-                <span class="material-symbols-outlined text-[12px]"
-                  >close</span
-                >
+    <p class="px-4 sm:px-5 pb-3 text-xs text-slate-600">Identitas disamarkan. Buka Detail untuk melihat identitas pasien.</p>
+    <div v-if="!pageSlice.length" class="text-center py-10 px-4 border-t text-slate-600 text-sm">
+      <p v-if="isLoading">Memuat data skrining…</p>
+      <template v-else-if="filterCari || activeCount">
+        <p class="mb-3">Tidak ada hasil yang sesuai. Coba ubah pencarian atau filter.</p>
+        <button class="control" @click="resetFilters">Tampilkan semua data</button>
+      </template>
+      <p v-else>Belum ada data skrining.</p>
+    </div>
+    <div v-else class="overflow-x-auto">
+      <table class="w-full text-sm" aria-label="Hasil skrining">
+        <thead class="hidden lg:table-header-group">
+          <tr class="bg-slate-50 border-y border-slate-200">
+            <th v-for="(label, key) in columns" :key="key" scope="col"
+              :aria-sort="sortKolom === key ? (sortAsc ? 'ascending' : 'descending') : undefined"
+              class="px-3 text-left text-xs font-bold text-slate-600 whitespace-nowrap">
+              <button v-if="sortLabels[key]" @click="$emit('sort', key)" class="h-11 hover:text-blue-700">
+                {{ label }} {{ sortKolom === key ? (sortAsc ? '↑' : '↓') : '↕' }}
               </button>
-            </div>
-            <button
-              @click="$emit('reset')"
-              class="flex items-center justify-center gap-1 px-3 py-1.5 rounded-lg border border-slate-200 hover:border-red-300 hover:bg-red-50 text-slate-500 hover:text-red-600 text-xs font-semibold transition-all shrink-0 h-full"
-            >
-              <span class="material-symbols-outlined text-[14px]"
-                >filter_alt_off</span
-              >
-              <span class="hidden sm:inline">Reset</span>
-            </button>
-          </div>
-        </div>
-      </div>
-
-      <!-- Table -->
-      <div class="overflow-x-auto">
-        <table class="w-full text-sm">
-          <thead>
-            <tr class="bg-slate-50 border-b border-slate-200">
-              <th
-                @click="$emit('sort', 'tanggal_skrining')"
-                class="px-4 py-3 text-left text-[11px] font-bold text-slate-500 uppercase tracking-wide cursor-pointer hover:text-blue-600 whitespace-nowrap"
-              >
-                Tanggal
-                <span
-                  class="material-symbols-outlined text-[12px] align-middle"
-                  >unfold_more</span
-                >
-              </th>
-              <th
-                @click="$emit('sort', 'nama_lengkap')"
-                class="px-4 py-3 text-left text-[11px] font-bold text-slate-500 uppercase tracking-wide cursor-pointer hover:text-blue-600"
-              >
-                Nama
-                <span
-                  class="material-symbols-outlined text-[12px] align-middle"
-                  >unfold_more</span
-                >
-              </th>
-              <th
-                class="px-4 py-3 text-left text-[11px] font-bold text-slate-500 uppercase tracking-wide hidden md:table-cell"
-              >
-                NIK
-              </th>
-              <th
-                class="px-4 py-3 text-left text-[11px] font-bold text-slate-500 uppercase tracking-wide"
-              >
-                No HP
-              </th>
-              <th
-                class="px-4 py-3 text-left text-[11px] font-bold text-slate-500 uppercase tracking-wide hidden sm:table-cell"
-              >
-                Instrumen
-              </th>
-              <th
-                @click="$emit('sort', 'skor_total')"
-                class="px-4 py-3 text-left text-[11px] font-bold text-slate-500 uppercase tracking-wide cursor-pointer hover:text-blue-600"
-              >
-                Skor
-                <span
-                  class="material-symbols-outlined text-[12px] align-middle"
-                  >unfold_more</span
-                >
-              </th>
-              <th
-                class="px-4 py-3 text-left text-[11px] font-bold text-slate-500 uppercase tracking-wide"
-              >
-                Risiko
-              </th>
-              <th
-                class="px-4 py-3 text-left text-[11px] font-bold text-slate-500 uppercase tracking-wide hidden lg:table-cell"
-              >
-                Tempat
-              </th>
-              <th
-                class="px-4 py-3 text-center text-[11px] font-bold text-slate-500 uppercase tracking-wide"
-              >
-                Aksi
-              </th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr v-if="pageSlice.length === 0">
-              <td
-                colspan="8"
-                class="px-4 py-12 text-center text-slate-400 text-sm"
-              >
-                <span
-                  class="material-symbols-outlined text-[40px] block mb-2 text-slate-300"
-                  >search_off</span
-                >Tidak ada data yang cocok dengan filter.
-              </td>
-            </tr>
-            <tr
-              v-for="d in pageSlice"
-              :key="d.id"
-              class="border-b border-slate-50 hover:bg-blue-50/30 transition-colors"
-            >
-              <td
-                class="px-4 py-3 text-xs text-slate-600 whitespace-nowrap font-medium"
-              >
-                {{ formatTanggalID(d.tanggal_skrining) }}
-              </td>
-              <td class="px-4 py-3">
-                <p
-                  class="text-sm font-semibold text-slate-800 leading-tight"
-                >
-                  {{ d.nama_lengkap || "-" }}
-                </p>
-                <p class="text-[11px] text-slate-400">
-                  {{ d.usia || "-" }} th · {{ d.jenis_kelamin || "-" }}
-                </p>
-                <p class="text-[10px] text-blue-600 font-bold mt-1">
-                  Skrining ke-{{ d.skrining_ke || 1 }}
-                </p>
-              </td>
-              <td
-                class="px-4 py-3 text-xs text-slate-500 font-mono hidden md:table-cell"
-              >
-                {{ d.nik || "-" }}
-              </td>
-              <td
-                class="px-4 py-3 text-xs text-slate-500 font-medium"
-              >
-                <span class="flex items-center gap-1.5 bg-slate-50 border border-slate-100 px-2 py-1 rounded-md max-w-max">
-                   <span class="material-symbols-outlined text-[13px] text-emerald-500">call</span>
-                   {{ d.nomor_hp || d.no_hp || d.hp || "-" }}
-                </span>
-              </td>
-              <td class="px-4 py-3 hidden sm:table-cell">
-                <span :class="instrBadgeCls(d.instrumen)">{{
-                  instrLabelText(d.instrumen)
-                }}</span>
-              </td>
-              <td class="px-4 py-3">
-                <span class="text-lg font-black text-slate-700">{{
-                  d.skor_total ?? "-"
-                }}</span>
-              </td>
-              <td class="px-4 py-3">
-                <span :class="riskBadgeCls(risikoExport(d))">{{ risikoExport(d) }}</span>
-              </td>
-              <td
-                class="px-4 py-3 text-xs text-slate-500 hidden lg:table-cell max-w-[140px] truncate"
-              >
-                {{ d.tempat_skrining || "-" }}
-              </td>
-              <td class="px-4 py-3 text-center whitespace-nowrap">
-                <button
-                  @click.stop="$emit('openDetail', d, $event)"
-                  class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-blue-50 hover:bg-blue-100 text-blue-600 text-[11px] font-bold transition-all border border-blue-100"
-                >
-                  <svg aria-hidden="true" viewBox="0 0 24 24" class="w-[13px] h-[13px] shrink-0" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                    <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z" />
-                    <circle cx="12" cy="12" r="3" />
-                  </svg>
-                  Detail
+              <template v-else>{{ label }}</template>
+            </th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr v-for="d in pageSlice" :key="d.id" class="border-t border-slate-200 hover:bg-blue-50/30">
+            <td class="date">{{ formatTanggalID(d.tanggal_skrining) }}</td>
+            <td class="patient">
+              <strong class="text-slate-900">{{ namaRingkas(d.nama_lengkap) }}</strong>
+              <p class="text-xs mt-1">{{ d.usia || "-" }} th · {{ d.jenis_kelamin || "-" }} · Skrining ke-{{ d.skrining_ke || 1 }}</p>
+            </td>
+            <td class="font-mono"><span class="lg:hidden">NIK </span>{{ nomorRingkas(d.nik) }}</td>
+            <td class="font-mono"><span class="lg:hidden">HP </span>{{ nomorRingkas(d.nomor_hp || d.no_hp || d.hp) }}</td>
+            <td><span :class="instrBadgeCls(d.instrumen)">{{ instrLabelText(d.instrumen) }}</span></td>
+            <td class="font-bold"><span class="lg:hidden">Skor </span>{{ d.skor_total ?? "-" }}</td>
+            <td class="risk"><span :class="riskBadgeCls(risikoExport(d))">{{ risikoExport(d) }}</span></td>
+            <td class="place">{{ d.tempat_skrining || "-" }}</td>
+            <td class="actions">
+              <div class="flex items-center gap-3">
+                <button @click.stop="$emit('openDetail', d, $event)" class="control flex-1">Detail</button>
+                <button @click.stop="$emit('deleteRequest', d.id)" aria-label="Hapus data" title="Hapus data"
+                  class="grid place-items-center h-11 w-11 text-red-700 rounded-lg hover:bg-red-50">
+                  <span aria-hidden="true" class="material-symbols-outlined">delete</span>
                 </button>
-                <button
-                  @click.stop="$emit('deleteRequest', d.id)"
-                  class="p-1.5 rounded-lg text-red-400 hover:text-red-600 hover:bg-red-50 transition-all"
-                  title="Hapus data"
-                >
-                  <span class="material-symbols-outlined text-[18px]"
-                    >delete</span
-                  >
-                </button>
-              </td>
-            </tr>
-          </tbody>
-        </table>
-      </div>
-
+              </div>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
       <!-- Pagination -->
-      <div
+      <div v-if="totalFiltered"
         class="px-5 py-4 border-t border-slate-100 flex flex-col sm:flex-row items-center justify-between gap-3"
       >
         <p class="text-xs text-slate-500">
@@ -312,27 +165,28 @@
           <strong>{{ paginStart }}–{{ paginEnd }}</strong> dari
           <strong>{{ totalFiltered }}</strong> data
         </p>
-        <div class="flex items-center gap-1.5">
+        <div class="flex items-center gap-1">
           <button
-            @click="$emit('changePage', halamanAktif - 1)"
-            :disabled="halamanAktif <= 1"
-            class="w-8 h-8 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-600 flex items-center justify-center transition-all disabled:opacity-40 disabled:cursor-not-allowed"
+            @click="changePage(halamanAktif - 1)"
+            aria-label="Halaman sebelumnya" :disabled="halamanAktif <= 1"
+            class="w-11 h-11 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-600 flex items-center justify-center transition-all disabled:opacity-40 disabled:cursor-not-allowed"
           >
             <span class="material-symbols-outlined text-[16px]"
               >chevron_left</span
             >
           </button>
-          <template v-for="pg in paginPages" :key="pg">
+          <template v-for="(pg,index) in paginPages" :key="index">
             <span
               v-if="pg === '...'"
-              class="w-8 h-8 flex items-center justify-center text-slate-400 text-xs"
+              class="hidden sm:flex w-6 h-8 items-center justify-center text-slate-400 text-xs"
               >...</span
             >
             <button
               v-else
-              @click="$emit('changePage', pg)"
+              :aria-current="pg === halamanAktif ? 'page' : undefined"
+              @click="changePage(pg)"
               :class="[
-                'w-8 h-8 rounded-lg text-xs font-bold transition-all',
+                'hidden sm:block min-w-11 h-11 rounded-lg text-xs font-bold transition-all',
                 pg === halamanAktif
                   ? 'bg-[#0f4b80] text-white shadow-md'
                   : 'bg-slate-100 hover:bg-slate-200 text-slate-600',
@@ -341,10 +195,11 @@
               {{ pg }}
             </button>
           </template>
+          <span class="sm:hidden text-sm px-3">{{ halamanAktif }} / {{ totalHalaman }}</span>
           <button
-            @click="$emit('changePage', halamanAktif + 1)"
-            :disabled="halamanAktif >= totalHalaman"
-            class="w-8 h-8 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-600 flex items-center justify-center transition-all disabled:opacity-40 disabled:cursor-not-allowed"
+            @click="changePage(halamanAktif + 1)"
+            aria-label="Halaman berikutnya" :disabled="halamanAktif >= totalHalaman"
+            class="w-11 h-11 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-600 flex items-center justify-center transition-all disabled:opacity-40 disabled:cursor-not-allowed"
           >
             <span class="material-symbols-outlined text-[16px]"
               >chevron_right</span
@@ -352,16 +207,19 @@
           </button>
         </div>
       </div>
-    </div>
-  </div>
+  </section>
 </template>
 
 <script setup>
-import { ref, onBeforeUnmount } from "vue";
+import { ref, computed, watch, onBeforeUnmount } from "vue";
+import { namaRingkas, nomorRingkas } from "@/utils/privasiDashboard";
 import { formatTanggalID } from "@/utils/helpers";
 import { instrBadgeCls, instrLabelText, riskBadgeCls, risikoExport } from "@/utils/badgeHelpers";
 
 const props = defineProps({
+  sortKolom: String,
+  sortAsc: Boolean,
+  isLoading: Boolean,
   visible: { type: Boolean, default: true },
   pageSlice: { type: Array, required: true },
   paginStart: { type: Number, required: true },
@@ -401,7 +259,49 @@ const emit = defineEmits([
   "deleteRequest",
 ]);
 
-// Debounced search handler
+const panel = ref(null);
+const editing = ref(false);
+const expanded = ref(false);
+const search = ref(props.filterCari);
+const activeFilters = computed(() => [
+  instrLabelText(props.filterInstr), props.filterRisiko, props.filterKecamatan,
+  { L: "Laki-laki", P: "Perempuan" }[props.filterGender],
+  { pertama: "Skrining pertama", ulang: "Skrining ulang" }[props.filterRiwayat],
+  props.filterSekolah,
+  props.filterTglDari && "Dari " + formatTanggalID(props.filterTglDari),
+  props.filterTglSampai && "Sampai " + formatTanggalID(props.filterTglSampai),
+].filter(Boolean));
+const activeCount = computed(() => activeFilters.value.length);
+
+const sortLabels = { tanggal_skrining: "Tanggal", nama_lengkap: "Nama", skor_total: "Skor" };
+const columns = {
+  tanggal_skrining: "Tanggal", nama_lengkap: "Nama", nik: "NIK", hp: "No. HP",
+  instrumen: "Instrumen", skor_total: "Skor", risiko: "Risiko", tempat: "Tempat", aksi: "Aksi",
+};
+
+function changePage(page) {
+  emit("changePage", page);
+  panel.value?.focus({ preventScroll: true });
+  panel.value?.scrollIntoView();
+}
+
+watch(() => props.visible, visible => {
+  if (!visible && cariTimeout) {
+    clearTimeout(cariTimeout);
+    if (search.value.toLowerCase() !== props.filterCari) emit("update:filterCari", search.value.toLowerCase());
+  }
+});
+
+watch(() => props.filterCari, value => {
+  if (search.value.toLowerCase() !== value) search.value = value;
+});
+
+function resetFilters() {
+  clearTimeout(cariTimeout);
+  search.value = "";
+  emit("reset");
+}
+
 let cariTimeout = null;
 
 function onCariInput(v) {
@@ -415,3 +315,25 @@ onBeforeUnmount(() => {
   if (cariTimeout) clearTimeout(cariTimeout);
 });
 </script>
+
+<style scoped>
+section { scroll-margin-top: 5rem; }
+.control {
+  @apply inline-flex items-center justify-center gap-1 h-11 px-3 text-sm font-semibold rounded-lg border border-blue-200 text-[#0f4b80] bg-blue-50 hover:bg-blue-100;
+}
+.control[aria-pressed="true"] { @apply bg-[#0f4b80] text-white; }
+label { @apply grid gap-1 text-xs font-semibold text-slate-700 min-w-0; }
+label input, select { @apply min-w-0 w-full rounded-lg h-11 border-slate-300 font-normal text-base sm:text-sm; }
+td { @apply px-3 py-3 text-sm text-slate-700; overflow-wrap: anywhere; }
+td span.rounded-full { @apply text-xs; }
+@media (max-width: 1023px) {
+  table { display: block; }
+  tbody { @apply grid grid-cols-1 md:grid-cols-2 md:divide-x; }
+  tr { @apply grid grid-cols-2 gap-3 p-4 items-center; }
+  td { @apply p-0; }
+  .patient, .actions, .place { grid-column: span 2; }
+  .risk { grid-area: 1 / 2; text-align: right; }
+  .date { grid-area: 1 / 1; }
+  .place { @apply text-xs text-slate-600; }
+}
+</style>
