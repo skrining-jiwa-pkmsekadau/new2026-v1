@@ -5,7 +5,7 @@
     >
       <div class="px-6 py-5 border-b border-slate-100">
         <h3 class="text-sm font-bold text-slate-700 mb-4">
-          Pilih Periode Export
+          Pilih periode laporan
         </h3>
         <div class="grid grid-cols-2 lg:flex lg:flex-row gap-2 mb-4">
           <button
@@ -26,7 +26,8 @@
           <input
             type="date"
             v-model="laporanDari"
-            @change="renderLaporan()"
+            aria-label="Dari tanggal"
+            @change="laporanPreset = 'pilih'; renderLaporan()"
             class="w-full sm:flex-1 px-4 py-2.5 rounded-xl border border-slate-200 text-sm focus:border-blue-400 focus:outline-none"
           />
           <span class="text-sm text-slate-400 font-semibold hidden sm:inline">s/d</span>
@@ -34,14 +35,15 @@
           <input
             type="date"
             v-model="laporanSampai"
-            @change="renderLaporan()"
+            aria-label="Sampai tanggal"
+            @change="laporanPreset = 'pilih'; renderLaporan()"
             class="w-full sm:flex-1 px-4 py-2.5 rounded-xl border border-slate-200 text-sm focus:border-blue-400 focus:outline-none"
           />
         </div>
       </div>
       <div class="px-6 py-5">
         <div class="mb-5 bg-slate-50 border border-slate-200 rounded-xl p-4">
-          <p class="text-[11px] font-bold text-slate-500 uppercase tracking-widest mb-3">Filter Kategori / Golongan Usia (Export)</p>
+          <p class="text-[11px] font-bold text-slate-500 uppercase tracking-widest mb-3">Pilih jenis kuesioner</p>
           <div class="grid grid-cols-2 md:grid-cols-4 gap-2">
             <label class="flex items-center gap-2 p-2 bg-white border border-slate-200 rounded-lg cursor-pointer hover:bg-slate-50 transition-colors">
               <input type="checkbox" v-model="laporanInstrumenFilter" value="MMYS_ANAK" @change="renderLaporan" class="w-4 h-4 rounded border-slate-300 text-blue-600 focus:ring-blue-500" />
@@ -83,15 +85,15 @@
             </div>
             <div class="bg-red-50 p-3 rounded-xl flex flex-col items-center justify-center text-center">
               <span class="text-2xl font-black text-red-700">{{ laporanSummary.high }}</span>
-              <span class="text-[10px] font-bold text-red-500">High Risk</span>
+              <span class="text-[10px] font-bold text-red-500">Risiko tinggi</span>
             </div>
             <div class="bg-amber-50 p-3 rounded-xl flex flex-col items-center justify-center text-center">
               <span class="text-2xl font-black text-amber-700">{{ laporanSummary.mod }}</span>
-              <span class="text-[10px] font-bold text-amber-500">Moderate</span>
+              <span class="text-[10px] font-bold text-amber-500">Risiko sedang</span>
             </div>
             <div class="bg-emerald-50 p-3 rounded-xl flex flex-col items-center justify-center text-center">
               <span class="text-2xl font-black text-emerald-700">{{ laporanSummary.low }}</span>
-              <span class="text-[10px] font-bold text-emerald-500">Low Risk</span>
+              <span class="text-[10px] font-bold text-emerald-500">Risiko rendah</span>
             </div>
           </div>
 
@@ -113,7 +115,7 @@
               <span class="material-symbols-outlined text-[18px]"
                 >download</span
               >
-              Export Excel (.xlsx)
+              Unduh Excel (.xlsx)
             </button>
             <button
               @click="exportPdfLaporan"
@@ -122,7 +124,7 @@
               <span class="material-symbols-outlined text-[18px]"
                 >picture_as_pdf</span
               >
-              Export PDF
+              Unduh PDF
             </button>
           </div>
         </div>
@@ -138,7 +140,8 @@
 import { ref, watch, onMounted } from "vue";
 import * as XLSX from "xlsx";
 import { hitungSkor } from "@/utils/skoring";
-import { escHtml, keTanggalLokal } from "@/utils/helpers";
+import { rentangPeriode } from "@/utils/ringkasanDashboard";
+import { escHtml } from "@/utils/helpers";
 import { instrLabelText, risikoExport, hasilPanduanExport } from "@/utils/badgeHelpers";
 import { useToast } from "@/composables/useToast";
 
@@ -149,7 +152,7 @@ const props = defineProps({
 
 const { showToast } = useToast();
 
-const laporanPreset = ref("bulan");
+const laporanPreset = ref("semua");
 const laporanDari = ref("");
 const laporanSampai = ref("");
 const laporanSummary = ref(null);
@@ -174,30 +177,17 @@ watch(() => props.semuaData, () => {
 
 // ── Preset logic ──
 function setPreset(key) {
-  laporanPreset.value = key;
-  const now = new Date();
-  const y = now.getFullYear();
-  const m = now.getMonth();
-  const hariIniLokal = keTanggalLokal(now);
+  aturPeriode({ pilihan: key, ...rentangPeriode(key) });
+}
 
-  if (key === "minggu") {
-    const day = now.getDay();
-    const mon = new Date(now);
-    mon.setDate(now.getDate() - day + (day === 0 ? -6 : 1));
-    laporanDari.value = keTanggalLokal(mon);
-    laporanSampai.value = hariIniLokal;
-  } else if (key === "bulan") {
-    laporanDari.value = keTanggalLokal(new Date(y, m, 1));
-    laporanSampai.value = hariIniLokal;
-  } else if (key === "tahun") {
-    laporanDari.value = keTanggalLokal(new Date(y, 0, 1));
-    laporanSampai.value = hariIniLokal;
-  } else {
-    laporanDari.value = "";
-    laporanSampai.value = "";
-  }
+function aturPeriode({ pilihan, dari, sampai }) {
+  laporanPreset.value = pilihan;
+  laporanDari.value = dari;
+  laporanSampai.value = sampai;
   renderLaporan();
 }
+
+defineExpose({ aturPeriode });
 
 // ── Data filtering ──
 function getLaporanDataToExport() {

@@ -2,6 +2,7 @@ import { defineStore } from 'pinia'
 import { ref } from 'vue'
 import { db } from '@/services/supabase'
 import { hitungSkor } from '@/utils/skoring'
+import { dalamPeriode, terakhirPerOrang } from '@/utils/ringkasanDashboard'
 
 function normalisasiHasilPanduan(record) {
   if (!Array.isArray(record?.jawaban)) return record
@@ -65,6 +66,7 @@ export const useDashboardStore = defineStore('dashboard', () => {
   const filterGender   = ref('')
   const filterSekolah  = ref('')
   const filterRiwayat  = ref('')
+  const hanyaTerakhir  = ref(false)
 
   // ── Actions ──
 
@@ -122,19 +124,19 @@ export const useDashboardStore = defineStore('dashboard', () => {
   }
 
   function terapkanFilter() {
-    dataFilter.value = semuaData.value.filter(d => {
+    const periode = dalamPeriode(semuaData.value, filterTglDari.value, filterTglSampai.value)
+    // Pilih hasil terakhir sebelum menyaring risiko agar hasil lama tidak muncul kembali.
+    const sumber = hanyaTerakhir.value ? terakhirPerOrang(periode) : periode
+    dataFilter.value = sumber.filter(d => {
       const cocokCari   = !filterCari.value || (d.nama_lengkap||'').toLowerCase().includes(filterCari.value) || (d.nik||'').includes(filterCari.value)
       const cocokInstr  = !filterInstr.value || d.instrumen === filterInstr.value
       const cocokRisiko = !filterRisiko.value || d.tingkat_risiko === filterRisiko.value
-      const tglData     = d.tanggal_skrining ? String(d.tanggal_skrining).slice(0,10) : ''
-      const cocokDari   = !filterTglDari.value || tglData >= filterTglDari.value
-      const cocokSampai = !filterTglSampai.value || tglData <= filterTglSampai.value
       const cocokKec    = !filterKecamatan.value || d.kecamatan === filterKecamatan.value
       const cocokGender = !filterGender.value || d.jenis_kelamin === filterGender.value
       const cocokSekolah= !filterSekolah.value || (d.nama_sekolah === filterSekolah.value)
       const cocokRiwayat= !filterRiwayat.value || (filterRiwayat.value === 'ulang' ? (d.jumlah_riwayat || 1) > 1 : (d.skrining_ke || 1) === 1)
       
-      return cocokCari && cocokInstr && cocokRisiko && cocokDari && cocokSampai && cocokKec && cocokGender && cocokSekolah && cocokRiwayat
+      return cocokCari && cocokInstr && cocokRisiko && cocokKec && cocokGender && cocokSekolah && cocokRiwayat
     })
     halamanAktif.value = 1
     // Pertahankan urutan yang sedang aktif; tanpa ini indikator kolom
@@ -214,6 +216,7 @@ export const useDashboardStore = defineStore('dashboard', () => {
   }
 
   function resetSemuaFilter() {
+    hanyaTerakhir.value   = false
     filterCari.value      = ''
     filterInstr.value     = ''
     filterRisiko.value    = ''
@@ -236,7 +239,7 @@ export const useDashboardStore = defineStore('dashboard', () => {
     adminUser, adminSession,
     semuaData, dataFilter, isLoading,
     halamanAktif, perHalaman, sortKolom, sortAsc,
-    filterCari, filterInstr, filterRisiko,
+    filterCari, filterInstr, filterRisiko, hanyaTerakhir,
     filterTglDari, filterTglSampai, filterKecamatan, filterGender, filterSekolah, filterRiwayat,
     cekSession, login, logout, fetchSemuaData,
     hapusRecord, terapkanFilter, sortTabel, resetSemuaFilter, gantiHalaman,

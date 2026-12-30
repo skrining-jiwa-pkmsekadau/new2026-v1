@@ -166,7 +166,7 @@
                 ><span class="material-symbols-outlined text-[14px]">{{
                   riskIconName(selectedRisikoPanduan)
                 }}</span
-                >{{ selectedRisikoPanduan }}</span
+                >{{ namaRisiko[selectedRisikoPanduan] || selectedRisikoPanduan }}</span
               >
             </div>
           </div>
@@ -408,7 +408,7 @@
                             : 'text-emerald-600',
                       ]"
                     >
-                      {{ r.tingkat_risiko || "Normal" }}
+                      {{ namaRisiko[r.tingkat_risiko] || r.tingkat_risiko || "Normal" }}
                     </p>
                   </div>
                 </div>
@@ -480,7 +480,7 @@
                           : 'bg-emerald-50 text-emerald-600 border border-emerald-100',
                     ]"
                   >
-                    {{ r.tingkat_risiko || "Normal" }}
+                    {{ namaRisiko[r.tingkat_risiko] || r.tingkat_risiko || "Normal" }}
                   </span>
                 </div>
               </div>
@@ -515,6 +515,7 @@
 </template>
 
 <script setup>
+import { namaRisiko } from "@/utils/ringkasanDashboard";
 import { namaRingkas, nomorRingkas } from "@/utils/privasiDashboard";
 import { ref, computed, watch, nextTick } from "vue";
 import { formatTanggalID } from "@/utils/helpers";

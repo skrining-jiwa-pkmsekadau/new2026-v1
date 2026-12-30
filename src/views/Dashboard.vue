@@ -38,12 +38,12 @@
       <main class="flex-1 px-3 sm:px-4 py-4 sm:py-6 w-full max-w-[1312px] mx-auto">
         <!-- ═══ DASHBOARD VIEW ═══ -->
         <DashboardOverview
-          @filterRisk="showRisk"
           v-show="activeView === 'dashboard'"
-          :statCards="statCards"
-          :statistikDashboard="statistikDashboard"
-          :totalData="store.semuaData.length"
+          :data="store.semuaData"
           :isLoading="store.isLoading"
+          :loadFailed="loadFailed"
+          @lihatData="showRisk"
+          @buatLaporan="openReport"
         />
 
         <!-- ═══ DATA VIEW ═══ -->
@@ -59,6 +59,7 @@
           :paginPages="paginPages"
           :halamanAktif="store.halamanAktif"
           :totalHalaman="totalHalaman"
+          :hanyaTerakhir="store.hanyaTerakhir"
           :filterCari="store.filterCari"
           :filterInstr="store.filterInstr"
           :filterRisiko="store.filterRisiko"
@@ -96,7 +97,7 @@
         </div>
 
         <!-- ═══ LAPORAN VIEW ═══ -->
-        <LaporanExport
+        <LaporanExport ref="laporan"
           v-show="activeView === 'laporan'"
           :semuaData="store.semuaData"
           :semuaSekolahKampusOptions="semuaSekolahKampusOptions"
@@ -153,9 +154,9 @@ import { useRouter } from "vue-router";
 import { useDashboardStore } from "@/stores/dashboardStore";
 import { useSkriningStore } from "@/stores/skriningStore";
 import { useToast } from "@/composables/useToast";
-import { keTanggalLokal, formatTanggalID } from "@/utils/helpers";
+import { formatTanggalID } from "@/utils/helpers";
 import { namaRingkas, nomorRingkas } from "@/utils/privasiDashboard";
-import { hitungStatistikSkrining } from "@/utils/statistik";
+import { terakhirPerOrang } from "@/utils/ringkasanDashboard";
 import { DATA_WILAYAH } from "@/constants/wilayah";
 import ModalKonfirmasi from "@/components/ModalKonfirmasi.vue";
 import GrafikMudah from "@/components/GrafikMudah.vue";
@@ -180,10 +181,12 @@ const deleteMessage = computed(() => {
   return `Hapus skrining ${namaRingkas(row.nama_lengkap)} (NIK ${nomorRingkas(row.nik)}) tanggal ${formatTanggalID(row.tanggal_skrining)}? Data yang dihapus tidak dapat dikembalikan.`;
 });
 const showLogoutConfirm = ref(false);
+const laporan = ref(null);
+const loadFailed = ref(false);
 const activeView = ref("dashboard");
 
 const menuItems = computed(() => [
-  { key: "dashboard", label: "Dashboard", icon: "dashboard" },
+  { key: "dashboard", label: "Beranda", icon: "dashboard" },
   {
     key: "data",
     label: "Data Skrining",
@@ -196,7 +199,7 @@ const menuItems = computed(() => [
 
 const currentTitle = computed(() => {
   const found = menuItems.value.find((m) => m.key === activeView.value);
-  return found ? found.label : "Dashboard";
+  return found ? found.label : "Beranda";
 });
 
 const kecamatanList = Object.keys(DATA_WILAYAH);
@@ -268,8 +271,10 @@ onMounted(async () => {
   }
   try {
     await store.fetchSemuaData();
+    loadFailed.value = false;
     store.terapkanFilter();
   } catch {
+    loadFailed.value = true;
     showToast("Gagal memuat data.", "error");
   }
 });
@@ -285,73 +290,7 @@ const riwayatPasien = computed(() => {
 });
 
 // ── Data Unik (skrining terakhir per pasien) ──
-const dataUnik = computed(() => {
-  const map = new Map();
-
-  for (const d of store.semuaData) {
-    const nik = String(d.nik ?? "").trim();
-    const kunci = nik ? `nik:${nik}` : `baris:${d.id}`;
-
-    const lama = map.get(kunci);
-    if (!lama) {
-      map.set(kunci, d);
-      continue;
-    }
-
-    const tglBaru = String(d.tanggal_skrining || "").slice(0, 10);
-    const tglLama = String(lama.tanggal_skrining || "").slice(0, 10);
-    if (tglBaru > tglLama) map.set(kunci, d);
-  }
-
-  return [...map.values()];
-});
-
-const statistikDashboard = computed(() => hitungStatistikSkrining(store.semuaData));
-
-// ── Stat Cards ──
-const statCards = computed(() => {
-  const semua = store.semuaData;
-  const unik = dataUnik.value;
-
-  const totalSkrining = semua.length;
-  const totalUnik = unik.length;
-
-  const h = unik.filter((x) => x.tingkat_risiko === "High Risk").length;
-  const m = unik.filter((x) => x.tingkat_risiko === "Moderate Risk").length;
-  const l = unik.filter((x) => x.tingkat_risiko === "Low Risk").length;
-
-  const prefixBulanIni = keTanggalLokal(new Date()).slice(0, 7);
-  const bulanIni = (x) =>
-    String(x.tanggal_skrining || "").slice(0, 7) === prefixBulanIni;
-
-  const skriningBulanIni = semua.filter(bulanIni).length;
-  const unikBulanIni = unik.filter(bulanIni).length;
-
-  return [
-    {
-      label: "Total Skrining",
-      nilai: totalSkrining,
-      sub: `${skriningBulanIni} bulan ini`,
-    },
-    {
-      label: "Pasien Unik",
-      nilai: totalUnik,
-      sub: `${unikBulanIni} bulan ini`,
-    },
-    {
-      label: "High Risk",
-      nilai: h,
-    },
-    {
-      label: "Moderate Risk",
-      nilai: m,
-    },
-    {
-      label: "Low Risk",
-      nilai: l,
-    },
-  ];
-});
+const dataUnik = computed(() => terakhirPerOrang(store.semuaData));
 
 // ── Pagination ──
 const totalHalaman = computed(
@@ -381,8 +320,16 @@ const paginPages = computed(() => {
 });
 
 // ── Actions ──
-function showRisk(risk) {
+function openReport(periode) {
+  laporan.value.aturPeriode(periode);
+  changeView("laporan");
+}
+
+function showRisk({ dari, sampai, risk = "", terakhir = false }) {
   store.resetSemuaFilter();
+  store.filterTglDari = dari;
+  store.filterTglSampai = sampai;
+  store.hanyaTerakhir = terakhir;
   store.filterRisiko = risk;
   store.terapkanFilter();
   changeView("data");
@@ -406,9 +353,11 @@ function resetAll() {
 async function refreshData() {
   try {
     await store.fetchSemuaData();
+    loadFailed.value = false;
     store.terapkanFilter();
     showToast("Data diperbarui.", "success");
   } catch {
+    loadFailed.value = true;
     showToast("Gagal memuat data.", "error");
   }
 }
@@ -419,6 +368,7 @@ async function doDelete() {
   if (!id) return;
   try {
     await store.hapusRecord(id);
+    if (store.hanyaTerakhir) store.terapkanFilter();
     if (selectedDetail.value?.id === id) selectedDetail.value = null;
     showToast("Data berhasil dihapus.", "success");
   } catch {

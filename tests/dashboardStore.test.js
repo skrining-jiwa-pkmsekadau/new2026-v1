@@ -43,6 +43,28 @@ beforeEach(() => {
   setActivePinia(createPinia())
 })
 
+it('memilih hasil terakhir dalam periode sebelum menyaring tingkat risiko', () => {
+  const store = useDashboardStore()
+  store.semuaData = [
+    baris({ id: 1, nik: 'A', tanggal: '2026-01-01', risiko: 'High Risk' }),
+    baris({ id: 2, nik: 'A', tanggal: '2026-01-30' }),
+    baris({ id: 3, nik: 'B', tanggal: '2026-01-31', risiko: 'High Risk' }),
+    baris({ id: 4, nik: 'B', tanggal: '2026-02-01' }),
+  ]
+  store.filterTglDari = '2026-01-01'
+  store.filterTglSampai = '2026-01-31'
+  store.filterRisiko = 'High Risk'
+  store.hanyaTerakhir = true
+  store.terapkanFilter()
+  expect(store.dataFilter.map(d => d.id)).toEqual([3])
+  store.hanyaTerakhir = false
+  store.terapkanFilter()
+  expect(store.dataFilter.map(d => d.id)).toEqual([3, 1])
+  store.hanyaTerakhir = true
+  store.resetSemuaFilter()
+  expect(store.dataFilter).toHaveLength(4)
+})
+
 describe('sortTabel — urutan angka', () => {
   it('skor_total diurutkan secara numerik, bukan sebagai teks', () => {
     // Inti bug lama: perbandingan teks menempatkan '10' sebelum '9',

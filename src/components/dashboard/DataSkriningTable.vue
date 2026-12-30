@@ -7,6 +7,7 @@
           {{ isLoading ? 'Memuat data…' : totalFiltered + ' hasil' }}
         </span>
       </div>
+      <p v-if="hanyaTerakhir" class="text-sm font-semibold text-[#0b3d66]">Hanya hasil terakhir setiap orang dalam periode terpilih.</p>
       <div class="flex flex-wrap gap-2">
         <input type="search" aria-label="Cari nama atau NIK" placeholder="Cari nama atau NIK"
           :value="editing || !search ? search : 'Pencarian aktif'" autocomplete="off"
@@ -17,7 +18,7 @@
           {{ expanded ? 'Tutup filter' : 'Filter' }}{{ activeCount ? ' (' + activeCount + ')' : '' }}
           <span class="material-symbols-outlined" aria-hidden="true">{{ expanded ? 'expand_less' : 'expand_more' }}</span>
         </button>
-        <button v-if="search || activeCount || filterCari" class="control" @click="resetFilters">Reset semua</button>
+        <button v-if="search || activeCount || filterCari || hanyaTerakhir" class="control" @click="resetFilters">Hapus semua filter</button>
       </div>
       <p v-if="!expanded && activeCount" class="text-sm text-slate-700 break-words">
         Filter aktif · {{ activeFilters.join(" · ") }}
@@ -41,9 +42,9 @@
               @change="$emit('update:filterRisiko', $event.target.value)"
             >
               <option value="">Semua Risiko</option>
-              <option value="Low Risk">Low Risk</option>
-              <option value="Moderate Risk">Moderate</option>
-              <option value="High Risk">High Risk</option>
+              <option value="Low Risk">Risiko rendah</option>
+              <option value="Moderate Risk">Risiko sedang</option>
+              <option value="High Risk">Risiko tinggi</option>
             </select>
         </label>
         <label>Kecamatan
@@ -62,7 +63,7 @@
               :value="filterGender"
               @change="$emit('update:filterGender', $event.target.value)"
             >
-              <option value="">Semua Gender</option>
+              <option value="">Semua jenis kelamin</option>
               <option value="L">Laki-laki</option>
               <option value="P">Perempuan</option>
             </select>
@@ -110,7 +111,7 @@
     <p class="px-4 sm:px-5 pb-3 text-xs text-slate-600">Identitas disamarkan. Buka Detail untuk melihat identitas pasien.</p>
     <div v-if="!pageSlice.length" class="text-center py-10 px-4 border-t text-slate-600 text-sm">
       <p v-if="isLoading">Memuat data skrining…</p>
-      <template v-else-if="filterCari || activeCount">
+      <template v-else-if="filterCari || activeCount || hanyaTerakhir">
         <p class="mb-3">Tidak ada hasil yang sesuai. Coba ubah pencarian atau filter.</p>
         <button class="control" @click="resetFilters">Tampilkan semua data</button>
       </template>
@@ -141,7 +142,7 @@
             <td class="font-mono"><span class="lg:hidden">HP </span>{{ nomorRingkas(d.nomor_hp || d.no_hp || d.hp) }}</td>
             <td><span :class="instrBadgeCls(d.instrumen)">{{ instrLabelText(d.instrumen) }}</span></td>
             <td class="font-bold"><span class="lg:hidden">Skor </span>{{ d.skor_total ?? "-" }}</td>
-            <td class="risk"><span :class="riskBadgeCls(risikoExport(d))">{{ risikoExport(d) }}</span></td>
+            <td class="risk"><span :class="riskBadgeCls(risikoExport(d))">{{ namaRisiko[risikoExport(d)] || risikoExport(d) }}</span></td>
             <td class="place">{{ d.tempat_skrining || "-" }}</td>
             <td class="actions">
               <div class="flex items-center gap-3">
@@ -212,6 +213,7 @@
 
 <script setup>
 import { ref, computed, watch, onBeforeUnmount } from "vue";
+import { namaRisiko } from "@/utils/ringkasanDashboard";
 import { namaRingkas, nomorRingkas } from "@/utils/privasiDashboard";
 import { formatTanggalID } from "@/utils/helpers";
 import { instrBadgeCls, instrLabelText, riskBadgeCls, risikoExport } from "@/utils/badgeHelpers";
@@ -228,6 +230,7 @@ const props = defineProps({
   paginPages: { type: Array, required: true },
   halamanAktif: { type: Number, required: true },
   totalHalaman: { type: Number, required: true },
+  hanyaTerakhir: Boolean,
   filterCari: { type: String, default: "" },
   filterInstr: { type: String, default: "" },
   filterRisiko: { type: String, default: "" },
@@ -264,7 +267,7 @@ const editing = ref(false);
 const expanded = ref(false);
 const search = ref(props.filterCari);
 const activeFilters = computed(() => [
-  instrLabelText(props.filterInstr), props.filterRisiko, props.filterKecamatan,
+  instrLabelText(props.filterInstr), namaRisiko[props.filterRisiko], props.filterKecamatan,
   { L: "Laki-laki", P: "Perempuan" }[props.filterGender],
   { pertama: "Skrining pertama", ulang: "Skrining ulang" }[props.filterRiwayat],
   props.filterSekolah,
