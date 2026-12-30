@@ -27,9 +27,10 @@
           </div>
           <div class="grid min-[440px]:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2 gap-2">
             <label>Dari tanggal<input type="date" class="field" v-model="opsi.dari" @input="preset = 'pilih'" /></label>
-            <label>Sampai tanggal<input type="date" class="field" v-model="opsi.sampai" @input="preset = 'pilih'" /></label>
+            <label>Sampai tanggal<input type="date" class="field" v-model="opsi.sampai" @input="preset = 'pilih'"
+              :aria-invalid="terbalik" :aria-describedby="terbalik ? 'galat-laporan' : undefined" /></label>
           </div>
-          <p v-if="terbalik" role="alert" class="text-sm text-red-700">Tanggal akhir harus sama dengan atau setelah tanggal awal.</p>
+          <p v-if="terbalik" id="galat-laporan" role="alert" class="text-sm text-red-700">Tanggal akhir harus sama dengan atau setelah tanggal awal.</p>
         </div>
         <div class="pt-4 space-y-3">
           <h3><span class="step">3</span> Filter tambahan</h3>
@@ -181,7 +182,7 @@ const bagian = computed(() => ({
 const baris = computed(() => individu.value
   ? laporan.value.sumber.slice(0,5).map((d,i) => barisIndividu(d,i))
   : laporan.value.baris);
-const terbalik = computed(() => opsi.sampai && opsi.dari > opsi.sampai);
+const terbalik = computed(() => Boolean(opsi.sampai && opsi.dari > opsi.sampai));
 const pesan = computed(() => {
   if (props.loading) return "Memuat data laporan…";
   if (props.loadFailed) return "Data gagal dimuat. Tekan Perbarui untuk mencoba lagi.";

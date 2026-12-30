@@ -1,5 +1,7 @@
 <template>
-  <div class="flex flex-col min-h-screen bg-slate-50 pb-[calc(5rem+env(safe-area-inset-bottom))]">
+  <div class="petugas flex flex-col min-h-screen bg-slate-50 pb-[calc(5rem+env(safe-area-inset-bottom))]">
+    <button class="skip" @click="fokusKonten">Langsung ke isi halaman</button>
+    <button class="skip" @click="fokusMenu">Ke menu petugas</button>
     <!-- MAIN AREA -->
     <div class="flex-1 flex flex-col w-full">
       <!-- TOPBAR -->
@@ -10,23 +12,23 @@
           <div
             class="w-8 h-8 rounded-lg bg-gradient-to-br from-blue-400 to-blue-600 flex items-center justify-center shadow-md shrink-0"
           >
-            <span class="material-symbols-outlined text-white text-[18px]">health_and_safety</span>
+            <span aria-hidden="true" class="material-symbols-outlined text-white text-[18px]">health_and_safety</span>
           </div>
           <div class="flex-1 min-w-0">
             <h1 class="text-white font-bold text-sm leading-none flex items-center gap-2">
               PIJAR
-              <span class="px-2 py-0.5 rounded-full bg-white/20 text-[9px] font-bold tracking-wider uppercase">Admin</span>
+              <span class="px-2 py-0.5 rounded-full bg-white/20 text-xs font-bold tracking-wider uppercase">Admin</span>
             </h1>
             <p class="text-blue-100 text-xs truncate">
               {{ currentTitle }}<span class="hidden min-[380px]:inline"> · Puskesmas Sekadau</span>
             </p>
           </div>
-          <button aria-label="Perbarui data" :disabled="store.isLoading" @click="refreshData"
+          <button title="Perbarui data" aria-label="Perbarui data" :disabled="store.isLoading" @click="refreshData"
             class="flex items-center justify-center min-w-11 h-11 gap-2 rounded-lg text-white hover:bg-white/10 disabled:opacity-60">
             <span aria-hidden="true" class="material-symbols-outlined" :class="{ 'animate-spin': store.isLoading }">refresh</span>
             <span class="hidden sm:inline text-sm">Perbarui</span>
           </button>
-          <button aria-label="Keluar" @click="showLogoutConfirm = true"
+          <button title="Keluar" aria-label="Keluar" @click="showLogoutConfirm = true"
             class="flex items-center justify-center min-w-11 h-11 gap-2 rounded-lg text-white hover:bg-white/10 sm:px-3">
             <span aria-hidden="true" class="material-symbols-outlined">logout</span>
             <span class="hidden sm:inline text-sm">Keluar</span>
@@ -35,7 +37,7 @@
       </header>
 
       <!-- MAIN CONTENT -->
-      <main class="flex-1 px-3 sm:px-4 py-4 sm:py-6 w-full max-w-[1312px] mx-auto">
+      <main ref="konten" tabindex="-1" :aria-label="currentTitle" class="flex-1 px-3 sm:px-4 py-4 sm:py-6 w-full max-w-[1312px] mx-auto">
         <!-- ═══ DASHBOARD VIEW ═══ -->
         <DashboardOverview
           v-show="activeView === 'dashboard'"
@@ -135,8 +137,8 @@
     <ModalKonfirmasi
       :visible="showLogoutConfirm"
       type="warning"
-      title="Keluar dari Dashboard?"
-      message="Anda akan keluar dari dashboard admin. Pastikan semua pekerjaan sudah tersimpan."
+      title="Keluar dari halaman petugas?"
+      message="Anda akan keluar dari halaman petugas. Pastikan semua pekerjaan sudah tersimpan."
       confirmText="Ya, Keluar"
       cancelText="Batal"
       @confirm="doLogout"
@@ -153,7 +155,7 @@
 </template>
 
 <script setup>
-import { ref, computed, onMounted } from "vue";
+import { ref, computed, onMounted, nextTick } from "vue";
 import { useRouter } from "vue-router";
 import { useDashboardStore } from "@/stores/dashboardStore";
 import { useSkriningStore } from "@/stores/skriningStore";
@@ -335,9 +337,17 @@ function showRisk({ dari, sampai, risk = "", terakhir = false }) {
   changeView("data");
 }
 
+const konten = ref(null);
+function fokusKonten() {
+  konten.value?.focus({ preventScroll: true });
+  window.scrollTo(0, 0);
+}
+function fokusMenu() {
+  konten.value?.closest(".petugas")?.querySelector('nav [aria-current="page"]')?.focus();
+}
 function changeView(view) {
   activeView.value = view;
-  window.scrollTo(0, 0);
+  nextTick(fokusKonten);
 }
 
 function openDetail(d, ev) {
@@ -409,3 +419,44 @@ function buatSuratRujukan(d) {
   router.push('/rujukan');
 }
 </script>
+
+<style>
+.petugas .skip {
+  position: fixed;
+  left: 1rem;
+  top: 0.5rem;
+  z-index: 100;
+  transform: translateY(-160%);
+  @apply rounded-lg bg-white text-[#0b3d66] px-4 py-3 font-semibold;
+}
+.petugas .skip:focus { transform: none; }
+.petugas main:focus { outline: none; }
+.petugas :is(button, input, select, summary, [tabindex]) {
+  scroll-margin-block: 5rem calc(5.5rem + env(safe-area-inset-bottom));
+}
+.petugas :is(summary, [tabindex="0"]):focus-visible {
+  outline: 3px solid #1d4ed8;
+  outline-offset: 2px;
+}
+.petugas :is(header, nav) button:focus-visible,
+.petugas :is(th,td) button:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: -4px;
+}
+.petugas main :is(input, select) { border-color: #78889b; }
+.petugas input::placeholder { color: #52657b; }
+.petugas main h2 { @apply text-xl sm:text-2xl font-bold text-[#0b3d66]; }
+.petugas main :is(button,summary) { touch-action: manipulation; }
+.app-root:has(.petugas) #toast-container {
+  bottom: calc(5rem + env(safe-area-inset-bottom));
+  right: 1rem;
+  max-width: calc(100vw - 2rem);
+  pointer-events: none;
+}
+@media (forced-colors: active) {
+  .petugas [aria-pressed="true"], .petugas [aria-current="page"], dialog [aria-pressed="true"] {
+    text-decoration: underline;
+    border: 2px solid Highlight;
+  }
+}
+</style>

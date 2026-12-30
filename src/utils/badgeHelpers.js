@@ -5,13 +5,13 @@ export function instrLabelText(i) {
 }
 
 export function instrBadgeCls(i) {
-  const m = { MMYS_ANAK: "bg-sky-50 text-sky-600 border-sky-200", MMYS_REMAJA: "bg-violet-50 text-violet-600 border-violet-200", PHQ4: "bg-orange-50 text-orange-600 border-orange-200", EPDS: "bg-pink-50 text-pink-600 border-pink-200" };
-  return "px-2 py-0.5 rounded-full text-[10px] font-bold border " + (m[i] || "bg-slate-50 text-slate-500 border-slate-200");
+  const m = { MMYS_ANAK: "bg-sky-50 text-sky-800 border-sky-200", MMYS_REMAJA: "bg-violet-50 text-violet-800 border-violet-200", PHQ4: "bg-orange-50 text-orange-800 border-orange-200", EPDS: "bg-pink-50 text-pink-800 border-pink-200" };
+  return "px-2 py-0.5 rounded-full text-xs font-bold border " + (m[i] || "bg-slate-50 text-slate-700 border-slate-200");
 }
 
 export function riskBadgeCls(r) {
-  const m = { "High Risk": "bg-red-50 text-red-600 border-red-200", "Moderate Risk": "bg-amber-50 text-amber-600 border-amber-200", "Low Risk": "bg-emerald-50 text-emerald-600 border-emerald-200" };
-  return "px-2 py-0.5 rounded-full text-[10px] font-bold border whitespace-nowrap " + (m[r] || "bg-slate-50 text-slate-500 border-slate-200");
+  const m = { "High Risk": "bg-red-50 text-red-800 border-red-200", "Moderate Risk": "bg-amber-50 text-amber-800 border-amber-200", "Low Risk": "bg-emerald-50 text-emerald-800 border-emerald-200" };
+  return "px-2 py-0.5 rounded-full text-xs font-bold border whitespace-nowrap " + (m[r] || "bg-slate-50 text-slate-700 border-slate-200");
 }
 
 export function hasilPanduanExport(d) {

@@ -30,7 +30,8 @@
         </button>
       </div>
       <div class="flex flex-wrap gap-2">
-        <input type="search" aria-label="Cari nama atau NIK" placeholder="Cari nama atau NIK"
+        <label class="w-full" for="cari-skrining">Cari nama atau NIK</label>
+        <input id="cari-skrining" type="search" placeholder="Ketik nama atau NIK"
           :value="editing || !search ? search : 'Pencarian aktif'" autocomplete="off"
           @focus="editing = true" @blur="editing = false"
           @input="search = $event.target.value; onCariInput(search)"
@@ -103,17 +104,20 @@
           <input type="date" :value="filterTglDari" @change="$emit('update:filterTglDari', $event.target.value)" />
         </label>
         <label>Sampai tanggal
-          <input type="date" :value="filterTglSampai" @change="$emit('update:filterTglSampai', $event.target.value)" />
+          <input type="date" :value="filterTglSampai" :aria-invalid="tanggalSalah" :aria-describedby="tanggalSalah ? 'galat-data' : undefined" @change="$emit('update:filterTglSampai', $event.target.value)" />
         </label>
         <button v-if="filterTglDari || filterTglSampai" class="control" @click="$emit('clearDates')">Hapus rentang tanggal</button>
       </div>
-      <p v-if="filterTglDari && filterTglSampai && filterTglDari > filterTglSampai" role="alert" class="text-sm text-red-700">
+      <p v-if="tanggalSalah" id="galat-data" role="alert" class="text-sm text-red-700">
         Tanggal akhir harus sama dengan atau setelah tanggal awal.
       </p>
       <div class="flex flex-wrap gap-1 lg:hidden" aria-label="Urutkan berdasarkan" role="group">
         <button v-for="(label, key) in sortLabels" :key="key" class="control"
           :aria-pressed="sortKolom === key" @click="$emit('sort', key)">
-          {{ label }} <span v-if="sortKolom === key">{{ sortAsc ? '↑' : '↓' }}</span>
+          {{ label }} <template v-if="sortKolom === key">
+            <span aria-hidden="true">{{ sortAsc ? '↑' : '↓' }}</span>
+            <span class="sr-only">{{ sortAsc ? 'urutan naik' : 'urutan turun' }}</span>
+          </template>
         </button>
       </div>
     </div>
@@ -139,23 +143,24 @@
     </div>
     <div v-else class="overflow-x-auto">
       <table class="w-full text-sm" aria-label="Hasil skrining">
-        <thead class="hidden lg:table-header-group">
+        <thead class="max-lg:sr-only">
           <tr class="bg-slate-50 border-y border-slate-200">
             <th v-for="(label, key) in columns" :key="key" scope="col"
               :aria-sort="sortKolom === key ? (sortAsc ? 'ascending' : 'descending') : undefined"
               class="px-3 text-left text-xs font-bold text-slate-600 whitespace-nowrap">
-              <button v-if="sortLabels[key]" @click="$emit('sort', key)" class="h-11 hover:text-blue-700">
-                {{ label }} {{ sortKolom === key ? (sortAsc ? '↑' : '↓') : '↕' }}
+              <button v-if="sortLabels[key]" @click="$emit('sort', key)" class="hidden lg:inline-block h-11 hover:text-blue-700">
+                {{ label }} <span aria-hidden="true">{{ sortKolom === key ? (sortAsc ? '↑' : '↓') : '↕' }}</span>
               </button>
+              <span v-if="sortLabels[key]" class="lg:hidden">{{ label }}</span>
               <template v-else>{{ label }}</template>
             </th>
           </tr>
         </thead>
         <tbody>
-          <tr v-for="d in pageSlice" :key="d.id" class="border-t border-slate-200 hover:bg-blue-50/30">
+          <tr v-for="(d, index) in pageSlice" :key="d.id" class="border-t border-slate-200 hover:bg-blue-50/30 focus-within:bg-blue-50">
             <td class="date">{{ formatTanggalID(d.tanggal_skrining) }}</td>
             <td class="patient">
-              <strong class="text-slate-900">{{ namaRingkas(d.nama_lengkap) }}</strong>
+              <strong :id="'pasien-' + index" class="text-slate-900"><span class="sr-only">Baris {{ paginStart + index }}, </span>{{ namaRingkas(d.nama_lengkap) }}</strong>
               <p class="text-xs mt-1">{{ d.jenis_kelamin || "-" }} · Skrining ke-{{ d.skrining_ke || 1 }}</p>
             </td>
             <td class="age">{{ d.usia ?? "-" }} tahun</td>
@@ -170,14 +175,14 @@
             <td class="actions" @keydown.esc="closeAction($event.currentTarget)"
               @focusout="onActionBlur">
               <div class="flex items-center gap-2">
-                <button @click.stop="openAction = null; $emit('openDetail', d, $event)" class="control flex-1">Detail</button>
-                <button data-trigger aria-label="Tindakan lainnya" title="Tindakan lainnya"
+                <button :aria-describedby="'pasien-' + index" @click.stop="openAction = null; $emit('openDetail', d, $event)" class="control flex-1">Detail</button>
+                <button data-trigger aria-label="Tindakan lainnya" title="Tindakan lainnya" :aria-describedby="'pasien-' + index"
                   :aria-expanded="openAction === d.id" @click="openAction = openAction === d.id ? null : d.id"
                   class="h-11 w-11 text-slate-700 rounded-lg border border-slate-200 text-2xl hover:bg-slate-100">
                   <span aria-hidden="true">⋮</span>
                 </button>
               </div>
-              <button v-if="openAction === d.id" @click="requestDelete(d.id)"
+              <button v-if="openAction === d.id" :aria-describedby="'pasien-' + index" @click="requestDelete(d.id, $event.currentTarget.closest('td'))"
                 class="mt-2 min-h-11 w-full text-sm font-semibold text-red-700 rounded-lg bg-red-50 hover:bg-red-100">
                 Hapus data
               </button>
@@ -190,7 +195,7 @@
       <div v-if="totalFiltered"
         class="px-5 py-4 border-t border-slate-100 flex flex-col sm:flex-row items-center justify-between gap-3"
       >
-        <p class="text-xs text-slate-500">
+        <p role="status" class="text-sm text-slate-600">
           Menampilkan
           <strong>{{ paginStart }}–{{ paginEnd }}</strong> dari
           <strong>{{ totalFiltered }}</strong> {{ hanyaTerakhir ? 'orang' : 'pemeriksaan' }}
@@ -201,7 +206,7 @@
             aria-label="Halaman sebelumnya" :disabled="halamanAktif <= 1"
             class="w-11 h-11 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-600 flex items-center justify-center transition-all disabled:opacity-40 disabled:cursor-not-allowed"
           >
-            <span class="material-symbols-outlined text-[16px]"
+            <span aria-hidden="true" class="material-symbols-outlined text-[16px]"
               >chevron_left</span
             >
           </button>
@@ -214,6 +219,7 @@
             <button
               v-else
               :aria-current="pg === halamanAktif ? 'page' : undefined"
+              :aria-label="'Halaman ' + pg"
               @click="changePage(pg)"
               :class="[
                 'hidden sm:block min-w-11 h-11 rounded-lg text-xs font-bold transition-all',
@@ -231,7 +237,7 @@
             aria-label="Halaman berikutnya" :disabled="halamanAktif >= totalHalaman"
             class="w-11 h-11 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-600 flex items-center justify-center transition-all disabled:opacity-40 disabled:cursor-not-allowed"
           >
-            <span class="material-symbols-outlined text-[16px]"
+            <span aria-hidden="true" class="material-symbols-outlined text-[16px]"
               >chevron_right</span
             >
           </button>
@@ -293,6 +299,7 @@ const emit = defineEmits([
 ]);
 
 const panel = ref(null);
+const tanggalSalah = computed(() => Boolean(props.filterTglSampai && props.filterTglDari > props.filterTglSampai));
 const extra = ref(false);
 const openAction = ref(null);
 const modes = [
@@ -312,8 +319,8 @@ function closeAction(cell) {
   cell.querySelector("[data-trigger]")?.focus();
 }
 
-function requestDelete(id) {
-  openAction.value = null;
+function requestDelete(id, cell) {
+  closeAction(cell);
   emit("deleteRequest", id);
 }
 
@@ -351,7 +358,7 @@ const columns = computed(() => ({
 function changePage(page) {
   emit("changePage", page);
   panel.value?.focus({ preventScroll: true });
-  panel.value?.scrollIntoView();
+  panel.value?.scrollIntoView({block:"start"});
 }
 
 watch(() => props.visible, visible => {
@@ -392,14 +399,14 @@ section { scroll-margin-top: 5rem; }
   @apply inline-flex items-center justify-center gap-1 h-11 px-3 text-sm font-semibold rounded-lg border border-blue-200 text-[#0f4b80] bg-blue-50 hover:bg-blue-100;
 }
 .control[aria-pressed="true"] { @apply bg-[#0f4b80] text-white; }
-label { @apply grid gap-1 text-xs font-semibold text-slate-700 min-w-0; }
+label { @apply grid gap-1 text-sm font-semibold text-slate-700 min-w-0; }
 label input, select { @apply min-w-0 w-full rounded-lg h-11 border-slate-300 font-normal text-base sm:text-sm; }
 td { @apply px-3 py-3 text-sm text-slate-700; overflow-wrap: anywhere; }
 td span.rounded-full { @apply text-xs; }
 @media (max-width: 1023px) {
   table { display: block; }
   tbody { @apply grid grid-cols-1 md:grid-cols-2 md:divide-x; }
-  tr { @apply grid grid-cols-2 gap-3 p-4 items-center; }
+  tbody tr { @apply grid grid-cols-2 gap-3 p-4 items-center; }
   td { @apply p-0; }
   .actions { grid-column: span 2; }
   .age { text-align: right; }

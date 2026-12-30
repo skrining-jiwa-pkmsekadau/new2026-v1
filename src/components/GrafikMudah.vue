@@ -3,13 +3,15 @@
     <div class="flex flex-wrap gap-3 items-center justify-between">
       <h2 id="judul-grafik" class="text-xl sm:text-2xl font-bold text-[#0b3d66]">Grafik skrining</h2>
       <div class="flex flex-wrap gap-2">
-        <select v-model="periode" aria-label="Periode" @change="pilihPeriode">
+        <label class="flex items-center gap-2">Periode
+        <select v-model="periode" @change="pilihPeriode">
           <option value="semua">Semua periode</option>
           <option value="minggu">Minggu ini</option>
           <option value="bulan">Bulan ini</option>
           <option value="tahun">Tahun ini</option>
           <option value="pilih">Pilih tanggal</option>
         </select>
+        </label>
         <button class="btn" aria-controls="filter-grafik" :aria-expanded="terbuka" @click="terbuka=!terbuka">
           {{ terbuka ? 'Tutup filter' : 'Filter' }}{{ aktif.length ? ' ('+aktif.length+')' : '' }}
         </button>
@@ -18,7 +20,8 @@
     </div>
     <div v-if="periode==='pilih'" class="grid gap-3 sm:grid-cols-2">
       <label>Dari tanggal<input type="date" v-model="filter.dari" /></label>
-      <label>Sampai tanggal<input type="date" v-model="filter.sampai" /></label>
+      <label>Sampai tanggal<input type="date" v-model="filter.sampai"
+        :aria-invalid="tanggalSalah" :aria-describedby="tanggalSalah ? 'status-grafik' : undefined" /></label>
     </div>
     <div v-show="terbuka" id="filter-grafik" class="panel grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
       <label>Kecamatan
@@ -54,7 +57,7 @@
       </label>
     </div>
     <p v-if="periode!=='semua' || aktif.length" class="note break-words">{{ deskripsi }}</p>
-    <p v-if="pesan" class="panel text-sm" role="status">{{ pesan }}</p>
+    <p v-if="pesan" id="status-grafik" class="panel text-sm" role="status">{{ pesan }}</p>
     <template v-else>
       <div class="grid grid-cols-2 lg:grid-cols-4 gap-3" aria-live="polite">
         <div class="rounded-2xl bg-[#0b3d66] text-white p-4">
@@ -201,11 +204,12 @@ const pemeriksaan = computed(()=>hasil.value.pemeriksaan);
 const bulan = computed(()=>trenBulanan(pemeriksaan.value));
 const pasien = computed(()=>hasil.value.pasien);
 const statistik = computed(()=>hitungStatistikSkrining(pasien.value));
+const tanggalSalah = computed(() => Boolean(filter.sampai && filter.dari > filter.sampai));
 const pesan = computed(()=>{
   if (props.loading) return "Memuat grafik…";
   if (props.loadFailed) return "Gagal memuat grafik. Tekan Perbarui untuk mencoba lagi.";
   if (periode.value==="pilih" && (!filter.dari || !filter.sampai)) return "Lengkapi tanggal awal dan akhir.";
-  if (filter.dari > filter.sampai) return "Tanggal akhir harus sama dengan atau setelah tanggal awal.";
+  if (tanggalSalah.value) return "Tanggal akhir harus sama dengan atau setelah tanggal awal.";
   if (!pemeriksaan.value.length) return "Tidak ada pemeriksaan yang sesuai. Ubah periode atau filter.";
   return "";
 });

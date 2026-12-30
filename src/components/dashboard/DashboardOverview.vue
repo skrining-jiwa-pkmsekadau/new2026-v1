@@ -18,13 +18,14 @@
     </div>
     <div v-if="pilihan === 'pilih'" class="grid sm:grid-cols-2 gap-3 text-sm font-semibold">
       <label class="min-w-0">Dari tanggal<input type="date" class="field block w-full" v-model="dari" /></label>
-      <label class="min-w-0">Sampai tanggal<input type="date" class="field block w-full" v-model="sampai" /></label>
+      <label class="min-w-0">Sampai tanggal<input type="date" class="field block w-full" v-model="sampai"
+        :aria-invalid="tanggalSalah" :aria-describedby="tanggalSalah ? 'galat-beranda' : undefined" /></label>
     </div>
     <p v-else-if="periode.dari" class="note">{{ formatTanggalID(periode.dari) }} – {{ formatTanggalID(periode.sampai) }}</p>
     <p v-if="loadFailed" role="alert" class="text-red-800">Gagal memuat data terbaru. Tekan Perbarui untuk mencoba lagi.</p>
     <p v-if="isLoading && !data.length" role="status">Memuat data skrining…</p>
     <p v-else-if="pilihan === 'pilih' && (!dari || !sampai)" role="status">Lengkapi tanggal awal dan akhir.</p>
-    <p v-else-if="periode.dari > periode.sampai" role="alert" class="text-red-800">
+    <p v-else-if="tanggalSalah" id="galat-beranda" role="alert" class="text-red-800">
       Tanggal akhir harus sama dengan atau setelah tanggal awal.
     </p>
     <div v-else-if="!total && !loadFailed" class="panel text-center" role="status">
@@ -102,6 +103,7 @@ const tanggalHariIni = formatTanggalID(keTanggalLokal(hari));
 const pilihan = ref("semua");
 const dari = ref(rentangPeriode("bulan", hari).dari);
 const sampai = ref(keTanggalLokal(hari));
+const tanggalSalah = computed(() => pilihan.value === "pilih" && Boolean(sampai.value && dari.value > sampai.value));
 const periode = computed(() => ({
   pilihan: pilihan.value,
   ...(pilihan.value === "pilih" ? { dari: dari.value, sampai: sampai.value } : rentangPeriode(pilihan.value, hari)),

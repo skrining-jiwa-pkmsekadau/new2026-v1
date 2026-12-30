@@ -1,16 +1,9 @@
 <template>
   <Teleport to="body">
-    <div
-      v-if="visible"
-      class="fixed inset-0 z-[9999] flex items-center justify-center p-4"
-    >
-      <div
-        class="absolute inset-0 bg-slate-900/60 backdrop-blur-sm"
-        @click="handleCancel"
-      ></div>
-      <div
-        class="relative z-10 bg-white rounded-2xl shadow-2xl max-w-sm w-full overflow-hidden"
-      >
+    <dialog ref="dialog" :aria-labelledby="'judul-' + type" :aria-describedby="'pesan-' + type"
+      @cancel.prevent="handleCancel" @click.self="handleCancel"
+      class="m-auto w-[calc(100%-2rem)] max-w-sm max-h-[90dvh] overflow-y-auto overscroll-contain rounded-2xl bg-white p-0 shadow-2xl backdrop:bg-slate-900/60">
+      <div>
         <!-- Icon -->
         <div class="pt-6 pb-2 flex justify-center">
           <div
@@ -19,7 +12,7 @@
               iconBg,
             ]"
           >
-            <span
+            <span aria-hidden="true"
               :class="['material-symbols-outlined text-[28px]', iconColor]"
               >{{ iconName }}</span
             >
@@ -27,12 +20,12 @@
         </div>
         <!-- Content -->
         <div class="px-6 pb-2 text-center">
-          <h3 class="text-base font-bold text-slate-800 mb-1">{{ title }}</h3>
-          <p class="text-sm text-slate-500 leading-relaxed">{{ message }}</p>
+          <h2 :id="'judul-' + type" class="text-lg font-bold text-slate-800 mb-1">{{ title }}</h2>
+          <p :id="'pesan-' + type" class="text-sm text-slate-700 leading-relaxed">{{ message }}</p>
         </div>
         <!-- Buttons -->
         <div class="px-6 pb-6 pt-4 flex gap-3">
-          <button
+          <button autofocus
             @click="handleCancel"
             class="flex-1 py-3 rounded-xl border-2 border-slate-200 hover:border-slate-300 bg-white text-slate-600 font-semibold text-sm transition-all"
           >
@@ -49,12 +42,12 @@
           </button>
         </div>
       </div>
-    </div>
+    </dialog>
   </Teleport>
 </template>
 
 <script setup>
-import { computed } from "vue";
+import { computed, ref, watchEffect } from "vue";
 
 const props = defineProps({
   visible: { type: Boolean, default: false },
@@ -64,6 +57,12 @@ const props = defineProps({
   confirmText: { type: String, default: "Ya, Lanjutkan" },
   cancelText: { type: String, default: "Batal" },
 });
+
+const dialog = ref(null);
+watchEffect(() => {
+  if (props.visible) dialog.value?.showModal();
+  else dialog.value?.close();
+}, { flush: "post" });
 
 const emit = defineEmits(["confirm", "cancel"]);
 
@@ -97,10 +96,10 @@ const iconColor = computed(
 const confirmBtnClass = computed(
   () =>
     ({
-      danger: "bg-red-500 hover:bg-red-600",
-      warning: "bg-amber-500 hover:bg-amber-600",
-      info: "bg-blue-500 hover:bg-blue-600",
-    })[props.type] || "bg-red-500 hover:bg-red-600",
+      danger: "bg-red-700 hover:bg-red-800",
+      warning: "bg-amber-700 hover:bg-amber-800",
+      info: "bg-blue-700 hover:bg-blue-800",
+    })[props.type] || "bg-red-700 hover:bg-red-800",
 );
 
 function handleConfirm() {
