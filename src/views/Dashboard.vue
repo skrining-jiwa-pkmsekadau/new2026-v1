@@ -100,6 +100,9 @@
         <!-- ═══ LAPORAN VIEW ═══ -->
         <LaporanExport ref="laporan"
           v-show="activeView === 'laporan'"
+          :visible="activeView === 'laporan'"
+          :loading="store.isLoading"
+          :loadFailed="loadFailed"
           :semuaData="store.semuaData"
           :semuaSekolahKampusOptions="semuaSekolahKampusOptions"
         />

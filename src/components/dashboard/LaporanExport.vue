@@ -1,400 +1,264 @@
 <template>
-  <div class="flex flex-col gap-6">
-    <div
-      class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden"
-    >
-      <div class="px-6 py-5 border-b border-slate-100">
-        <h3 class="text-sm font-bold text-slate-700 mb-4">
-          Pilih periode laporan
-        </h3>
-        <div class="grid grid-cols-2 lg:flex lg:flex-row gap-2 mb-4">
-          <button
-            v-for="p in presets"
-            :key="p.key"
-            @click="setPreset(p.key)"
-            :class="[
-              'px-4 py-2 rounded-xl text-[11px] sm:text-sm font-semibold border transition-all text-center flex items-center justify-center',
-              laporanPreset === p.key
-                ? 'border-blue-400 bg-blue-50 text-blue-700'
-                : 'border-slate-200 hover:border-blue-300 text-slate-600',
-            ]"
-          >
-            {{ p.label }}
-          </button>
+  <section aria-labelledby="judul-laporan" class="space-y-4 text-slate-800">
+    <div class="flex flex-wrap items-center justify-between gap-2">
+      <h2 id="judul-laporan" class="text-xl sm:text-2xl font-bold text-[#0b3d66]">Buat laporan skrining</h2>
+      <button class="text-sm font-semibold text-[#0f4b80] min-h-11" @click="aturPeriode()">Atur ulang</button>
+    </div>
+    <div class="grid lg:grid-cols-[minmax(340px,2fr)_minmax(0,3fr)] gap-4 items-start">
+      <div class="panel divide-y divide-slate-200">
+        <div class="pb-4 space-y-3">
+          <label class="block">
+            <span class="step">1</span> Jenis laporan
+            <select v-model="opsi.jenis" class="field mt-2">
+              <option v-for="(judul, key) in jenisLaporan" :key="key" :value="key">{{ judul }}</option>
+            </select>
+          </label>
+          <div role="group" aria-label="Dasar perhitungan" class="grid grid-cols-2 bg-slate-100 p-1 rounded-xl">
+            <button v-for="mode in modes" :key="mode.label" class="choice" :aria-pressed="opsi.pasien === mode.pasien"
+              @click="opsi.pasien = mode.pasien">{{ mode.label }}</button>
+          </div>
+          <p class="note">{{ opsi.pasien ? 'Satu hasil terakhir per orang dalam periode ini, lalu filter diterapkan.' : 'Semua pemeriksaan yang sesuai, termasuk skrining ulang.' }}</p>
         </div>
-        <div class="flex flex-col sm:flex-row items-center gap-3">
-          <input
-            type="date"
-            v-model="laporanDari"
-            aria-label="Dari tanggal"
-            @change="laporanPreset = 'pilih'; renderLaporan()"
-            class="w-full sm:flex-1 px-4 py-2.5 rounded-xl border border-slate-200 text-sm focus:border-blue-400 focus:outline-none"
-          />
-          <span class="text-sm text-slate-400 font-semibold hidden sm:inline">s/d</span>
-          <span class="text-sm text-slate-400 font-semibold sm:hidden">sampai</span>
-          <input
-            type="date"
-            v-model="laporanSampai"
-            aria-label="Sampai tanggal"
-            @change="laporanPreset = 'pilih'; renderLaporan()"
-            class="w-full sm:flex-1 px-4 py-2.5 rounded-xl border border-slate-200 text-sm focus:border-blue-400 focus:outline-none"
-          />
+        <div class="py-4 space-y-3">
+          <h3><span class="step">2</span> Periode</h3>
+          <div class="grid grid-cols-2 gap-2">
+            <button v-for="(label,key) in presets" :key="key" class="choice border border-slate-200"
+              :aria-pressed="preset === key" @click="pilihPeriode({ pilihan: key, ...rentangPeriode(key) })">{{ label }}</button>
+          </div>
+          <div class="grid min-[440px]:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2 gap-2">
+            <label>Dari tanggal<input type="date" class="field" v-model="opsi.dari" @input="preset = 'pilih'" /></label>
+            <label>Sampai tanggal<input type="date" class="field" v-model="opsi.sampai" @input="preset = 'pilih'" /></label>
+          </div>
+          <p v-if="terbalik" role="alert" class="text-sm text-red-700">Tanggal akhir harus sama dengan atau setelah tanggal awal.</p>
+        </div>
+        <div class="pt-4 space-y-3">
+          <h3><span class="step">3</span> Filter tambahan</h3>
+          <fieldset>
+            <legend class="text-sm font-semibold">Jenis kuesioner</legend>
+            <div class="grid grid-cols-2 gap-x-2">
+              <label v-for="k in instrumen" :key="k" class="flex items-center gap-2 min-h-11">
+                <input type="checkbox" v-model="opsi.kuesioner" :value="k" />{{ instrLabelText(k) }}
+              </label>
+            </div>
+          </fieldset>
+          <label class="block">Kecamatan
+            <select v-model="opsi.kecamatan" class="field">
+              <option value="">Semua kecamatan</option>
+              <option v-for="k in wilayah" :key="k">{{ k }}</option>
+            </select>
+          </label>
+          <label class="block">Sekolah atau kampus
+            <select v-model="opsi.sekolah" class="field">
+              <option value="">Semua sekolah dan kampus</option>
+              <option v-for="s in sekolah" :key="s">{{ s }}</option>
+            </select>
+          </label>
+          <button class="primary w-full lg:hidden" @click="preview.focus(); preview.scrollIntoView()">Lihat pratinjau</button>
         </div>
       </div>
-      <div class="px-6 py-5">
-        <div class="mb-5 bg-slate-50 border border-slate-200 rounded-xl p-4">
-          <p class="text-[11px] font-bold text-slate-500 uppercase tracking-widest mb-3">Pilih jenis kuesioner</p>
-          <div class="grid grid-cols-2 md:grid-cols-4 gap-2">
-            <label class="flex items-center gap-2 p-2 bg-white border border-slate-200 rounded-lg cursor-pointer hover:bg-slate-50 transition-colors">
-              <input type="checkbox" v-model="laporanInstrumenFilter" value="MMYS_ANAK" @change="renderLaporan" class="w-4 h-4 rounded border-slate-300 text-blue-600 focus:ring-blue-500" />
-              <span class="text-[11px] sm:text-xs font-semibold text-slate-700">MMYS Anak</span>
-            </label>
-            <label class="flex items-center gap-2 p-2 bg-white border border-slate-200 rounded-lg cursor-pointer hover:bg-slate-50 transition-colors">
-              <input type="checkbox" v-model="laporanInstrumenFilter" value="MMYS_REMAJA" @change="renderLaporan" class="w-4 h-4 rounded border-slate-300 text-blue-600 focus:ring-blue-500" />
-              <span class="text-[11px] sm:text-xs font-semibold text-slate-700">MMYS Remaja</span>
-            </label>
-            <label class="flex items-center gap-2 p-2 bg-white border border-slate-200 rounded-lg cursor-pointer hover:bg-slate-50 transition-colors">
-              <input type="checkbox" v-model="laporanInstrumenFilter" value="PHQ4" @change="renderLaporan" class="w-4 h-4 rounded border-slate-300 text-blue-600 focus:ring-blue-500" />
-              <span class="text-[11px] sm:text-xs font-semibold text-slate-700">PHQ-4</span>
-            </label>
-            <label class="flex items-center gap-2 p-2 bg-white border border-slate-200 rounded-lg cursor-pointer hover:bg-slate-50 transition-colors">
-              <input type="checkbox" v-model="laporanInstrumenFilter" value="EPDS" @change="renderLaporan" class="w-4 h-4 rounded border-slate-300 text-blue-600 focus:ring-blue-500" />
-              <span class="text-[11px] sm:text-xs font-semibold text-slate-700">EPDS</span>
-            </label>
-          </div>
-          <!-- Tambahan Filter Sekolah -->
-          <div class="mt-4 pt-4 border-t border-slate-200">
-            <p class="text-[11px] font-bold text-slate-500 uppercase tracking-widest mb-3">Filter Sekolah / Kampus (Opsional)</p>
-            <select
-              v-model="laporanSekolahFilter"
-              @change="renderLaporan"
-              class="w-full sm:max-w-xs px-4 py-2.5 rounded-xl border border-slate-200 text-sm focus:border-blue-400 focus:outline-none bg-white font-medium text-slate-700"
-            >
-              <option value="">Semua Sekolah/Kampus</option>
-              <option v-for="s in semuaSekolahKampusOptions" :key="s" :value="s">
-                {{ s }}
-              </option>
-            </select>
-          </div>
-        </div>
-        <div v-if="laporanSummary" class="space-y-5">
-          <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
-            <div class="bg-blue-50 p-3 rounded-xl flex flex-col items-center justify-center text-center">
-              <span class="text-2xl font-black text-blue-700">{{ laporanSummary.total }}</span>
-              <span class="text-[10px] font-bold text-blue-500">Total</span>
-            </div>
-            <div class="bg-red-50 p-3 rounded-xl flex flex-col items-center justify-center text-center">
-              <span class="text-2xl font-black text-red-700">{{ laporanSummary.high }}</span>
-              <span class="text-[10px] font-bold text-red-500">Risiko tinggi</span>
-            </div>
-            <div class="bg-amber-50 p-3 rounded-xl flex flex-col items-center justify-center text-center">
-              <span class="text-2xl font-black text-amber-700">{{ laporanSummary.mod }}</span>
-              <span class="text-[10px] font-bold text-amber-500">Risiko sedang</span>
-            </div>
-            <div class="bg-emerald-50 p-3 rounded-xl flex flex-col items-center justify-center text-center">
-              <span class="text-2xl font-black text-emerald-700">{{ laporanSummary.low }}</span>
-              <span class="text-[10px] font-bold text-emerald-500">Risiko rendah</span>
-            </div>
-          </div>
 
-          <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
-            <div
-              v-for="ig in laporanSummary.instrumen"
-              :key="ig.l"
-              class="p-3 rounded-xl border border-slate-100 bg-white flex flex-col items-center justify-center text-center"
-            >
-               <span class="text-2xl font-black mb-0" :style="{ color: ig.color }">{{ ig.v }}</span>
-               <span class="text-[10px] font-bold text-slate-500">{{ ig.l }}</span>
+      <div ref="preview" tabindex="-1" class="panel space-y-4 scroll-mt-20">
+        <h3><span class="step">4</span> Pratinjau laporan</h3>
+        <div class="rounded-xl bg-[#0b3d66] text-white p-4 break-words">
+          <p class="font-bold">{{ laporan.judul }}</p>
+          <p class="text-sm text-blue-100 mt-1">{{ laporan.tanggal }}</p>
+          <p class="text-sm text-blue-100">{{ laporan.filter }}</p>
+        </div>
+        <p v-if="pesan" role="status" class="text-sm text-slate-700 py-5">{{ pesan }}</p>
+        <template v-else>
+          <div class="grid grid-cols-2 gap-3">
+            <div v-for="(r,i) in laporan.ringkasan" :key="r.Dasar" class="rounded-xl p-3 border"
+              :class="opsi.pasien === (i===0) ? 'bg-blue-50 border-blue-300' : 'border-slate-200'">
+              <p class="text-xs sm:text-sm font-semibold">{{ r.Dasar }}</p>
+              <strong class="text-2xl tabular-nums">{{ r.Total }}</strong>
+              <div v-for="(warna,k) in warnaRisiko" :key="k" class="flex flex-wrap justify-between gap-1 text-xs sm:text-sm mt-1">
+                <span :class="warna">{{ k }}</span><strong>{{ r[k] }}</strong>
+              </div>
             </div>
           </div>
-          <div class="grid grid-cols-2 gap-3">
-            <button
-              @click="exportExcelLaporan"
-              class="py-3 rounded-xl bg-gradient-to-r from-emerald-500 to-emerald-600 hover:from-emerald-600 hover:to-emerald-700 text-white font-bold text-sm shadow-lg shadow-emerald-500/20 transition-all flex items-center justify-center gap-2"
-            >
-              <span class="material-symbols-outlined text-[18px]"
-                >download</span
-              >
-              Unduh Excel (.xlsx)
-            </button>
-            <button
-              @click="exportPdfLaporan"
-              class="py-3 rounded-xl bg-gradient-to-r from-blue-500 to-blue-600 hover:from-blue-600 hover:to-blue-700 text-white font-bold text-sm shadow-lg shadow-blue-500/20 transition-all flex items-center justify-center gap-2"
-            >
-              <span class="material-symbols-outlined text-[18px]"
-                >picture_as_pdf</span
-              >
-              Unduh PDF
-            </button>
+          <details v-if="opsi.jenis !== 'instrumen'" class="text-sm">
+            <summary class="cursor-pointer py-2 font-semibold text-[#0f4b80]">Jumlah per kuesioner</summary>
+            <div class="grid grid-cols-2 gap-2">
+              <p v-for="k in opsi.kuesioner" :key="k" class="flex flex-wrap justify-between gap-1 bg-slate-50 rounded-lg p-2">
+                {{ instrLabelText(k) }} <strong>{{ laporan.sumber.filter(d => d.instrumen === k).length }}</strong>
+              </p>
+            </div>
+          </details>
+          <div class="flex flex-wrap justify-between gap-2 text-sm font-semibold">
+            <span>{{ bagian }}</span>
+            <span role="status">{{ laporan.sumber.length }} {{ opsi.pasien ? 'orang' : 'pemeriksaan' }}</span>
           </div>
-        </div>
-        <p v-else class="text-sm text-slate-400 text-center py-8">
-          Tidak ada data untuk periode ini.
-        </p>
+          <div tabindex="0" role="region" aria-label="Rincian laporan" class="overflow-auto max-h-72 rounded-lg border">
+            <table class="w-full text-xs sm:text-sm text-left">
+              <thead class="sticky top-0 bg-slate-100">
+                <tr><th v-for="k in Object.keys(baris[0])" :key="k" scope="col">{{ k }}</th></tr>
+              </thead>
+              <tbody>
+                <tr v-for="(row,i) in baris" :key="i" class="border-t">
+                  <td v-for="(value,k) in row" :key="k" class="break-words">
+                    <span class="sm:hidden text-slate-600">{{ k }}</span>
+                    <span>{{ value }}</span>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <div v-if="individu" class="space-y-2">
+            <p class="note">Pratinjau menampilkan hingga 5 baris tanpa identitas. Berkas mencakup semua hasil yang sesuai.</p>
+            <label class="flex gap-2 items-center min-h-11">
+              <input type="checkbox" v-model="identitas" /> Sertakan identitas pasien
+            </label>
+            <div v-if="identitas" class="p-3 rounded-lg bg-amber-50 text-amber-950">
+              <p role="alert" class="text-sm">Berkas akan memuat nama, NIK, sekolah dan hasil klinis. Excel juga memuat nomor HP dan alamat. Simpan dan bagikan hanya kepada petugas berwenang.</p>
+              <label class="flex items-start gap-2 mt-3">
+                <input type="checkbox" v-model="konfirmasi" /> Saya memerlukan identitas dan berwenang mengunduhnya.
+              </label>
+            </div>
+          </div>
+          <p v-if="!identitas" class="note">Tanpa nama, NIK, nomor HP, dan alamat pasien. Jaga kerahasiaan hasil, terutama untuk kelompok kecil.</p>
+          <div class="grid sm:grid-cols-2 gap-2">
+            <button class="primary" :disabled="!boleh" @click="unduh('excel')">Unduh Excel (.xlsx)</button>
+            <button class="primary" :disabled="!boleh" @click="unduh('pdf')">Cetak / Simpan PDF</button>
+          </div>
+          <p class="note">Untuk PDF, pilih “Simpan sebagai PDF” di jendela cetak.</p>
+        </template>
       </div>
     </div>
-  </div>
+  </section>
 </template>
 
 <script setup>
-import { ref, watch, onMounted } from "vue";
+import { computed, reactive, ref, watch } from "vue";
 import * as XLSX from "xlsx";
-import { hitungSkor } from "@/utils/skoring";
-import { rentangPeriode } from "@/utils/ringkasanDashboard";
-import { escHtml } from "@/utils/helpers";
-import { instrLabelText, risikoExport, hasilPanduanExport } from "@/utils/badgeHelpers";
 import { useToast } from "@/composables/useToast";
+import { DATA_WILAYAH } from "@/constants/wilayah";
+import { instrLabelText } from "@/utils/badgeHelpers";
+import { rentangPeriode } from "@/utils/ringkasanDashboard";
+import { jenisLaporan, instrumen, susunLaporan, barisIndividu, isiEkspor, htmlCetak } from "@/utils/laporan";
 
 const props = defineProps({
   semuaData: { type: Array, required: true },
   semuaSekolahKampusOptions: { type: Array, required: true },
+  visible: Boolean, loading: Boolean, loadFailed: Boolean,
 });
-
 const { showToast } = useToast();
-
-const laporanPreset = ref("semua");
-const laporanDari = ref("");
-const laporanSampai = ref("");
-const laporanSummary = ref(null);
-const laporanInstrumenFilter = ref(["MMYS_ANAK", "MMYS_REMAJA", "PHQ4", "EPDS"]);
-const laporanSekolahFilter = ref("");
-
-const presets = [
-  { key: "minggu", label: "Minggu Ini" },
-  { key: "bulan", label: "Bulan Ini" },
-  { key: "tahun", label: "Tahun Ini" },
-  { key: "semua", label: "Semua Data" },
-];
-
-// ── Lifecycle ──
-onMounted(() => {
-  renderLaporan();
+const presets = { minggu: "Minggu ini", bulan: "Bulan ini", tahun: "Tahun ini", semua: "Semua periode" };
+const modes = [{ label: "Per pasien", pasien: true }, { label: "Per pemeriksaan", pasien: false }];
+const warnaRisiko = { Tinggi: "text-red-700", Sedang: "text-amber-800", Rendah: "text-emerald-800" };
+const preview = ref(null);
+const preset = ref("semua");
+const identitas = ref(false);
+const konfirmasi = ref(false);
+const awal = () => ({
+  jenis: "rekap", pasien: false, dari: "", sampai: "",
+  sekolah: "", kecamatan: "", kuesioner: [...instrumen],
 });
+const opsi = reactive(awal());
 
-watch(() => props.semuaData, () => {
-  renderLaporan();
-});
-
-// ── Preset logic ──
-function setPreset(key) {
-  aturPeriode({ pilihan: key, ...rentangPeriode(key) });
+function pilihPeriode({ pilihan, dari, sampai }) {
+  preset.value = pilihan;
+  opsi.dari = dari;
+  opsi.sampai = sampai;
 }
 
-function aturPeriode({ pilihan, dari, sampai }) {
-  laporanPreset.value = pilihan;
-  laporanDari.value = dari;
-  laporanSampai.value = sampai;
-  renderLaporan();
+function aturPeriode(periode = { pilihan: "semua", dari: "", sampai: "" }) {
+  Object.assign(opsi, awal());
+  pilihPeriode(periode);
 }
-
 defineExpose({ aturPeriode });
 
-// ── Data filtering ──
-function getLaporanDataToExport() {
-  return props.semuaData.filter((d) => {
-    const t = d.tanggal_skrining ? String(d.tanggal_skrining).slice(0, 10) : "";
-    if (laporanDari.value && t < laporanDari.value) return false;
-    if (laporanSampai.value && t > laporanSampai.value) return false;
-    if (d.instrumen && !laporanInstrumenFilter.value.includes(d.instrumen)) return false;
-    if (laporanSekolahFilter.value && d.nama_sekolah !== laporanSekolahFilter.value) return false;
-    return true;
-  });
+function opsiUnik(daftar, kolom) {
+  return [...new Set([...daftar, ...props.semuaData.map(d => d[kolom]).filter(Boolean)])].sort((a,b) => a.localeCompare(b,"id"));
 }
+const sekolah = computed(() => opsiUnik(props.semuaSekolahKampusOptions, "nama_sekolah"));
+const wilayah = computed(() => opsiUnik(Object.keys(DATA_WILAYAH), "kecamatan"));
+const individu = computed(() => opsi.jenis === "individu");
+const laporan = computed(() => susunLaporan(props.semuaData, opsi));
+const bagian = computed(() => ({
+  rekap: "Rekap bulanan", sekolah: "Risiko per sekolah atau kampus", wilayah: "Risiko per kecamatan",
+  instrumen: "Risiko per instrumen", individu: "Contoh data individu",
+})[opsi.jenis]);
+const baris = computed(() => individu.value
+  ? laporan.value.sumber.slice(0,5).map((d,i) => barisIndividu(d,i))
+  : laporan.value.baris);
+const terbalik = computed(() => opsi.sampai && opsi.dari > opsi.sampai);
+const pesan = computed(() => {
+  if (props.loading) return "Memuat data laporan…";
+  if (props.loadFailed) return "Data gagal dimuat. Tekan Perbarui untuk mencoba lagi.";
+  if (terbalik.value) return "Periksa kembali rentang tanggal.";
+  if (!opsi.kuesioner.length) return "Pilih setidaknya satu jenis kuesioner.";
+  if (!laporan.value.sumber.length) return "Tidak ada hasil yang sesuai. Ubah periode atau filter.";
+  return "";
+});
 
-function renderLaporan() {
-  const data = getLaporanDataToExport();
-  if (!data.length) {
-    laporanSummary.value = null;
-    return;
-  }
-  const colors = {
-    MMYS_ANAK: "#0ea5e9",
-    MMYS_REMAJA: "#8b5cf6",
-    PHQ4: "#f59e0b",
-    EPDS: "#f43f5e",
-  };
-  const labels = {
-    MMYS_ANAK: "MMYS Anak",
-    MMYS_REMAJA: "MMYS Remaja",
-    PHQ4: "PHQ-4",
-    EPDS: "EPDS",
-  };
-  laporanSummary.value = {
-    total: data.length,
-    high: data.filter((d) => d.tingkat_risiko === "High Risk").length,
-    mod: data.filter((d) => d.tingkat_risiko === "Moderate Risk").length,
-    low: data.filter((d) => d.tingkat_risiko === "Low Risk").length,
-    instrumen: ["MMYS_ANAK", "MMYS_REMAJA", "PHQ4", "EPDS"]
-      .filter((k) => laporanInstrumenFilter.value.includes(k))
-      .map((k) => ({
-        l: labels[k],
-        v: data.filter((d) => d.instrumen === k).length,
-        color: colors[k],
-      })),
-  };
+function samarkan() {
+  identitas.value = false;
+  konfirmasi.value = false;
 }
+watch(opsi, samarkan);
+watch([() => props.visible, () => props.semuaData, () => props.loading], samarkan);
+watch(identitas, () => { konfirmasi.value = false; });
+const boleh = computed(() => !pesan.value && (!identitas.value || (individu.value && konfirmasi.value)));
 
-// ── Export helpers ──
-function rekomendasiText(value) {
-  return Array.isArray(value) ? value.join("; ") : value || "-";
-}
-
-function kesimpulanExport(d) {
-  return hasilPanduanExport(d)?.kesimpulan_klinis || d.kesimpulan_klinis || "-";
-}
-
-function rekomendasiExport(d) {
-  return rekomendasiText(hasilPanduanExport(d)?.rekomendasi_list || d.rekomendasi);
-}
-
-function excelSafe(value) {
-  if (value === null || value === undefined || value === "") return "-";
-  const text = String(value);
-  const first = text.trimStart().charAt(0);
-  return ["=", "+", "-", "@"].includes(first) ? `'${text}` : text;
-}
-
-function htmlCell(value) {
-  if (value === null || value === undefined || value === "") return "-";
-  return escHtml(value);
-}
-
-function sanitizePdfRow(row) {
-  return {
-    ...row,
-    tanggal_skrining: htmlCell(row.tanggal_skrining),
-    nama_lengkap: htmlCell(row.nama_lengkap),
-    nik: htmlCell(row.nik),
-    usia: htmlCell(row.usia),
-    jenis_kelamin: row.jenis_kelamin,
-    nama_sekolah: htmlCell(row.nama_sekolah),
-    instrumen: htmlCell(row.instrumen),
-    skor_total: htmlCell(row.skor_total),
-    tingkat_risiko: htmlCell(row.tingkat_risiko),
-  };
-}
-
-function escapeLaporanHtml(value) {
-  return String(value ?? "-")
-    .replace(/&/g, "&amp;")
-    .replace(/</g, "&lt;")
-    .replace(/>/g, "&gt;")
-    .replace(/"/g, "&quot;");
-}
-
-function buatRowsExport(data) {
-  return data.map((d, i) => ({
-    No: i + 1,
-    "Tanggal Skrining": d.tanggal_skrining || "-",
-    "Nama Lengkap": d.nama_lengkap || "-",
-    NIK: d.nik || "-",
-    Usia: d.usia || "-",
-    "Jenis Kelamin":
-      d.jenis_kelamin === "L"
-        ? "Laki-laki"
-        : d.jenis_kelamin === "P"
-          ? "Perempuan"
-          : "-",
-    "Sekolah/Kampus": d.nama_sekolah || "-",
-    "No HP": d.nomor_hp || "-",
-    Alamat: d.alamat || "-",
-    Kecamatan: d.kecamatan || "-",
-    Desa: d.desa || "-",
-    "Tempat Skrining": d.tempat_skrining || "-",
-    Instrumen: instrLabelText(d.instrumen),
-    "Skor Total": d.skor_total ?? "-",
-    "Skrining Ke": d.skrining_ke || 1,
-    "Total Riwayat NIK": d.jumlah_riwayat || 1,
-    "Tingkat Risiko": risikoExport(d),
-    "Kesimpulan Klinis": kesimpulanExport(d),
-    Rekomendasi: rekomendasiExport(d),
+function excel({rows, info, file, ringkasan}) {
+  const wb = XLSX.utils.book_new();
+  const ws = XLSX.utils.json_to_sheet(rows);
+  ws["!cols"] = Object.keys(rows[0]).map(key => ({
+    wch: ["Alamat", "Rekomendasi", "Kesimpulan Klinis"].includes(key) ? 44 : Math.max(20, key.length + 4),
   }));
+  XLSX.utils.book_append_sheet(wb, ws, "Data Skrining");
+  const rekap = XLSX.utils.aoa_to_sheet([...info.map(s => [s]), [], Object.keys(ringkasan[0]), ...ringkasan.map(r => Object.values(r))]);
+  rekap["!cols"] = [{ wch: 36 }, ...Array.from({length:4}, () => ({wch:14}))];
+  XLSX.utils.book_append_sheet(wb, rekap, "Ringkasan");
+  XLSX.writeFile(wb, file + ".xlsx");
 }
 
-// ── Excel Export ──
-function exportExcelLaporan() {
-  const data = getLaporanDataToExport();
-  if (!data || !data.length) {
-    showToast("Tidak ada data laporan untuk diexport.", "warning");
-    return;
-  }
+function cetak(isi) {
+  const frame = document.createElement("iframe");
+  frame.style.cssText = "position:fixed;width:0;height:0;border:none";
+  frame.title = "Cetak laporan";
+  frame.onload = () => {
+    const win = frame.contentWindow;
+    win.onafterprint = () => frame.remove();
+    win.focus();
+    win.print();
+  };
+  frame.srcdoc = htmlCetak(isi);
+  document.body.appendChild(frame);
+}
+
+function unduh(format) {
+  if (!boleh.value) return;
   try {
-    const rows = buatRowsExport(data);
-    const ws = XLSX.utils.json_to_sheet(rows);
-    ws["!cols"] = [
-      { wch: 5 },
-      { wch: 16 },
-      { wch: 28 },
-      { wch: 20 },
-      { wch: 6 },
-      { wch: 14 },
-      { wch: 25 },
-      { wch: 16 },
-      { wch: 30 },
-      { wch: 16 },
-      { wch: 16 },
-      { wch: 20 },
-      { wch: 14 },
-      { wch: 10 },
-      { wch: 16 },
-      { wch: 40 },
-      { wch: 50 },
-    ];
-    const wb = XLSX.utils.book_new();
-    XLSX.utils.book_append_sheet(wb, ws, "Data Skrining");
-    const periodeLabel =
-      laporanDari.value && laporanSampai.value
-        ? `${laporanDari.value}_${laporanSampai.value}`
-        : "semua";
-    XLSX.writeFile(wb, `SSJ_Laporan_${periodeLabel}.xlsx`);
-    showToast(`${data.length} data berhasil diexport ke Excel.`, "success");
-  } catch (err) {
-    showToast("Gagal export.", "error");
+    const isi = isiEkspor(laporan.value, identitas.value, format === "pdf");
+    if (format === "pdf") cetak(isi);
+    else excel(isi);
+  } catch {
+    showToast("Laporan gagal dibuat. Silakan coba lagi.", "error");
+  } finally {
+    samarkan();
   }
-}
-
-// ── PDF Export ──
-function exportPdfLaporan() {
-  const data = getLaporanDataToExport();
-  if (!data || !data.length) {
-    showToast("Tidak ada data laporan untuk diexport.", "warning");
-    return;
-  }
-  const high = data.filter((d) => risikoExport(d) === "High Risk").length;
-  const mod = data.filter((d) => risikoExport(d) === "Moderate Risk").length;
-  const low = data.filter((d) => risikoExport(d) === "Low Risk").length;
-  const periode =
-    laporanDari.value && laporanSampai.value
-      ? `${laporanDari.value} s/d ${laporanSampai.value}`
-      : "Semua Data";
-  const tableRows = data
-    .map((d, i) => {
-      const rekomendasi = escapeLaporanHtml(rekomendasiExport(d)).replace(/; /g, "<br>");
-      return `<tr><td>${i + 1}</td><td>${escapeLaporanHtml(d.tanggal_skrining || "-")}</td><td>${escapeLaporanHtml(d.nama_lengkap || "-")}</td><td>${escapeLaporanHtml(d.nik || "-")}</td><td>${escapeLaporanHtml(d.skrining_ke || 1)}</td><td>${escapeLaporanHtml(d.jumlah_riwayat || 1)}</td><td>${escapeLaporanHtml(d.usia || "-")}</td><td>${escapeLaporanHtml(d.jenis_kelamin === "L" ? "L" : "P")}</td><td>${escapeLaporanHtml(d.nama_sekolah || "-")}</td><td>${escapeLaporanHtml(instrLabelText(d.instrumen))}</td><td>${escapeLaporanHtml(d.skor_total ?? "-")}</td><td>${escapeLaporanHtml(risikoExport(d))}</td><td>${escapeLaporanHtml(kesimpulanExport(d))}</td><td>${rekomendasi}</td></tr>`;
-    })
-    .join("");
-  const html = `<!DOCTYPE html><html><head><meta charset="utf-8"><title>Laporan SSJ Sekadau</title><style>*{margin:0;padding:0;box-sizing:border-box}@page{size:landscape;margin:10mm}body{font-family:Arial,sans-serif;padding:18px;font-size:9px}h1{font-size:16px;margin-bottom:4px}h2{font-size:13px;color:#555;margin-bottom:16px}.stats{display:flex;gap:16px;margin-bottom:20px}.stat-card{flex:1;padding:12px;border:1px solid #ddd;border-radius:8px;text-align:center}.stat-num{font-size:24px;font-weight:900}.high{color:#dc2626}.mod{color:#d97706}.low{color:#059669}table{width:100%;border-collapse:collapse;margin-top:12px}th,td{border:1px solid #ddd;padding:5px 6px;text-align:left;vertical-align:top}th{background:#f1f5f9;font-size:10px;text-transform:uppercase}@media print{body{padding:12px}}</style></head><body><h1>Laporan Sistem Skrining Jiwa</h1><h2>UPTD Puskesmas Sekadau — Periode: ${periode}</h2><div class="stats"><div class="stat-card"><div class="stat-num">${data.length}</div><div>Total</div></div><div class="stat-card"><div class="stat-num high">${high}</div><div>High Risk</div></div><div class="stat-card"><div class="stat-num mod">${mod}</div><div>Moderate</div></div><div class="stat-card"><div class="stat-num low">${low}</div><div>Low Risk</div></div></div><table><thead><tr><th>No</th><th>Tanggal</th><th>Nama</th><th>NIK</th><th>Ke</th><th>Total Riwayat</th><th>Usia</th><th>JK</th><th>Sekolah</th><th>Instrumen</th><th>Skor</th><th>Risiko</th><th>Kesimpulan Klinis</th><th>Rekomendasi</th></tr></thead><tbody>${tableRows}</tbody></table></body></html>`;
-  const iframe = document.createElement("iframe");
-  iframe.style.position = "absolute";
-  iframe.style.width = "0";
-  iframe.style.height = "0";
-  iframe.style.border = "none";
-  document.body.appendChild(iframe);
-
-  const doc = iframe.contentWindow.document;
-  doc.open();
-  doc.write(html);
-  doc.close();
-
-  setTimeout(() => {
-    iframe.contentWindow.focus();
-    iframe.contentWindow.print();
-    // Cleanup after print dialog closes
-    setTimeout(() => {
-      if (document.body.contains(iframe)) {
-        document.body.removeChild(iframe);
-      }
-    }, 1000);
-  }, 500);
 }
 </script>
+
+<style scoped>
+.panel { @apply min-w-0 bg-white border border-slate-200 rounded-2xl p-4 sm:p-5 shadow-sm; }
+h3, label:has(select) { @apply text-base font-bold; }
+label { @apply min-w-0 text-sm font-medium; }
+.step { @apply inline-grid place-items-center h-7 w-7 mr-1 rounded-full bg-blue-50 text-[#0b3d66] text-sm font-bold; }
+.field { @apply block mt-1 min-w-0 w-full rounded-lg border-slate-300 h-11 text-base sm:text-sm font-normal; }
+input[type=checkbox] { @apply shrink-0 w-5 h-5 rounded border-slate-400 text-[#0f4b80]; }
+.note { @apply text-sm leading-relaxed text-slate-600; }
+.choice { @apply min-h-11 px-1 rounded-lg text-xs min-[380px]:text-sm font-semibold hover:bg-blue-50; }
+.choice[aria-pressed=true], .primary { @apply bg-[#0f4b80] text-white; }
+.primary { @apply min-h-11 rounded-lg text-sm px-2 font-bold hover:bg-[#0b3d66] disabled:opacity-50 disabled:cursor-not-allowed; }
+th, td { @apply p-2 text-left; }
+th { @apply font-semibold; }
+@media (max-width: 639px) {
+  table, tbody { display: block; }
+  thead { @apply sr-only; }
+  tbody tr { @apply grid gap-1 p-3; }
+  tbody td { @apply flex justify-between gap-3 p-0 text-sm; }
+  td span:last-child { @apply min-w-0 text-right font-semibold; overflow-wrap: anywhere; }
+}
+</style>
