@@ -50,7 +50,13 @@ const langkah = [
             Formulir tersedia 24 jam
           </p>
         </div>
-        <img src="/sungai-sekadau.webp" width="1536" height="1024" fetchpriority="high" alt="" />
+        <img
+          src="/konsultasi-pijar.webp"
+          width="1536"
+          height="1024"
+          fetchpriority="high"
+          alt="Ilustrasi petugas kesehatan mendengarkan pasien saat konsultasi"
+        />
       </section>
 
       <section class="border-t border-slate-200 py-7 sm:py-10" aria-labelledby="proses">
@@ -133,8 +139,7 @@ li .lambang {
 }
 .sambutan img {
   width: 100%;
-  height: 100%;
-  object-fit: cover;
+  height: auto;
   border-radius: 7rem 1.75rem 1.75rem;
 }
 .nama-program {
@@ -194,7 +199,7 @@ details p {
 }
 @media (max-width: 767px) {
   .sambutan { grid-template-columns: 1fr; gap: 1.5rem; padding-block: 1.75rem; }
-  .sambutan img { height: clamp(140px, 46vw, 260px); border-radius: 3rem 1.25rem 1.25rem; }
+  .sambutan img { border-radius: 3rem 1.25rem 1.25rem; }
   h1 { font-size: clamp(2rem, 8.8vw, 2.8rem); }
   .mulai { width: 100%; margin-top: 1.25rem; }
 }
