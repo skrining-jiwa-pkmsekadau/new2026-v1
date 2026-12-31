@@ -32,6 +32,10 @@ const langkah = [
     <main class="bingkai">
       <section class="sambutan">
         <div>
+          <p class="nama-program">
+            <strong>PIJAR</strong>
+            <span>Pemeriksaan Indikator Jiwa &amp; Analisa Risiko</span>
+          </p>
           <h1>Kenali kondisi <span>kesehatan jiwa Anda</span></h1>
           <p class="mt-4 max-w-md text-base sm:text-lg leading-relaxed text-slate-600">
             Luangkan sekitar 5 menit untuk skrining awal bersama Puskesmas Sekadau.
@@ -132,6 +136,27 @@ li .lambang {
   height: 100%;
   object-fit: cover;
   border-radius: 7rem 1.75rem 1.75rem;
+}
+.nama-program {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  margin-bottom: 1rem;
+  color: #09675f;
+  font-size: 0.875rem;
+  font-weight: 600;
+  line-height: 1.45;
+}
+.nama-program strong {
+  color: #10538a;
+  font-size: 1rem;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+}
+.nama-program span {
+  border-inline-start: 1px solid #94bcb7;
+  padding-inline-start: 0.75rem;
+  text-wrap: balance;
 }
 h1 {
   font-family: "Plus Jakarta Sans", sans-serif;
